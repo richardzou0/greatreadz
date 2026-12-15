@@ -28,23 +28,26 @@ This is a portfolio piece, built from the design files in `public/` (5 screens �
 
 ## Pages
 - **Home** (`/`) — greeting, Morning Star with its progress bar plus a smaller "also reading" row for Empire of the Vampire, friends' recently finished books (a sideways-scrolling shelf), one pick for your taste (The Long Walk), the reading challenge and three friend updates with a Cheer button.
-- **Book page** (`/book/the-long-walk`, `/book/golden-son` and every other book) — big cover, a shelf button, "Rate or log it", where to get it, your rating if you've read it, real Open Library star breakdown with a **Verified readers** switch, a summary worked out from those ratings, friends' reviews (sample, only on a couple of books) and similar books you haven't read.
+- **Book page** (`/book/the-long-walk`, `/book/golden-son` and every other book, including any book found through search, e.g. `/book/ol-OL24243445W`) — big cover, a shelf button, "Rate or log it", where to get it, your rating if you've read it, real Open Library star breakdown with a **Verified readers** switch, a summary worked out from those ratings, friends' reviews (sample, only on a couple of books) and similar books you haven't read.
 - **Community** (`/community`) — friends' activity feed (filter by friend, Cheer, reply), your friends, book clubs to join, and the challenge leaderboard. Sample social content; the books are real.
-- **Discover** (`/discover`) — one search box (try typing "Austen"), mood buttons and a pace switch that change the picks, genres and community cards.
+- **Discover** (`/discover`) — mood buttons and a pace switch that change the picks, genres and community cards. (Search now lives in one place for the whole site; see **Search** below.)
 - **My shelf** (`/my-books`) — tabs: **All** (opens first: every shelf as its own scrolling row on a shelf ledge, with "See all"), then **Reading**, **Want to read**, **Read** (covers with your ratings) and **Didn't finish** as full shelves with an add button at the end, then **Stats** (your numbers, pages per book, reading taste, the friends challenge and the Different Seasons achievement). A **Covers / Spines** toggle switches any of the shelf tabs to a bookcase view with books shown spine-out.
 - **Sign up / sign in** (`/login`) — one screen with Create account and Sign in tabs; email + password, phone-first.
 - **Test results** (`/admin/results`) — private results of the friends test.
 - **Log and rate** — not a separate page: it pops up when you press **Update progress**, **Mark as finished**, **Rate or log it** or **Log**. On phones it slides up from the bottom; on bigger screens it's a centred card.
 
 ## Components
-- **Sidebar** (`components/Navigation.tsx`) — Greatreadz logo (no "concept" tag), Home / My shelf / Discover / Community, the "unsolicited concept" note, and the light/dark switch. Shown on laptops and desktops.
-- **Bottom tab bar** (same file) — Home / My shelf / Discover / Community on phones and tablets.
+- **Search** (`components/search/SearchPanel.tsx`) — one search for the whole site, for any book. Open it from the **Search books** field at the top of the sidebar, the **Search** tab in the middle of the phone tab bar, or by pressing ⌘K or "/". Typos are fine: "shadow if the gods" finds *The Shadow of the Gods*, "mistbron" finds *Mistborn*, "pierce brwn" finds Pierce Brown's books, and a "Showing results for …" line says what it understood. Books already on Greatreadz show first, then **More books** from Open Library (free, non-profit). Tap **+** to add a book to Want to read, or tap the book to open its page. **Scan a barcode instead** lives here too.
+  - How the typo-fixing works (`lib/search.ts`, `lib/openlibrary.ts`, `app/api/search/route.ts`): the server asks Open Library several ways at once (as typed, without filler words, by the first letters of each word, by the longest word) and then re-ranks everything by how closely the title or author matches what was typed.
+- **Found books** — any book found through search can be shelved, rated and logged like the built-in ones. Its details (title, author, cover, pages) are saved with the shelf entry: in the browser for guests, and in the `book` column of `shelf_books` for testers (`supabase/migrations/0002_found_books.sql`).
+- **Sidebar** (`components/Navigation.tsx`) — Greatreadz logo (no "concept" tag), the search field, Home / My shelf / Discover / Community, the "unsolicited concept" note, and the light/dark switch. Shown on laptops and desktops.
+- **Bottom tab bar** (same file) — Home / My shelf / **Search** / Discover / Community on phones and tablets.
 - **Book cover** (`components/BookCover.tsx`) — draws any book's cover at any size.
 - **Shelf reveal** (`components/ShelfReveal.tsx`) — a row or grid of books that plays the spine-to-cover animation.
 - **Scroll shelf** (`components/ScrollShelf.tsx`) — a sideways-scrolling row of books with arrows on desktop and an optional shelf ledge; used for Home's friends row and the rows on My shelf.
 - **Bookcase** (`components/my-books/Bookcase.tsx`) — the spine view on My shelf: books spine-out on planks. Spine design is shared with the reveal in `components/Spine.tsx`.
 - **Shelf book** (`components/ShelfBook.tsx`) — a cover with a spine attached, used in those rows. Spine colours live in `lib/spines.ts` (sampled from the covers); thickness comes from the page count.
-- **Add books sheet** (`components/my-books/AddBooksSheet.tsx`) — opened from the add button on any shelf; search the catalogue, then add straight away (Want to read) or log the page or rating (the other shelves).
+- **Add books sheet** (`components/my-books/AddBooksSheet.tsx`) — opened from the add button on any shelf; search any book (typo-tolerant; Greatreadz books first, then Open Library), then add straight away (Want to read) or log the page or rating (the other shelves).
 - **Log sheet** (`components/LogSheet.tsx`) — status, ±10 pages, half-star taps, quarter-star slider, a note that auto-saves as a draft.
 - **Reading memory** (`components/ReadingProvider.tsx`) — keeps progress, ratings and shelves in sync: in the browser for guests, in Supabase for signed-in testers.
 - **Accounts** (`components/AuthProvider.tsx`, `lib/supabase.ts`) — email + password sign-in, set up like Trainer Quest; also logs `session_start` once a day.
@@ -60,6 +63,7 @@ This is a portfolio piece, built from the design files in `public/` (5 screens �
 - Everything respects "reduce motion" on the device.
 
 ## Recent Changes
+- 2026-12-15: Added smart search for any book. One search on every page (sidebar field on desktop, a Search tab on phones, ⌘K or "/"), forgiving of typos, with "Showing results for …". Books come from Open Library, get their own pages, and can be shelved, rated and logged; they're saved with your shelves. The shelf "add a book" sheets search every book too. Discover's separate search box was removed and Scan moved into the search panel.
 - 2026-12-15: Added test accounts for a small friends test: email + password sign-up and sign-in (`/login`), each tester's shelves and goal saved to their account, usage events, and a private `/admin/results` page. Guests still see Rich's demo. Disclaimers now mention that test accounts store only an email, shelves and a few usage events.
 - 2026-11-25: QA fixes for the portfolio version.
   - New Greatreadz favicon (three book spines on green) replaces the Vercel triangle; there's an iPhone home-screen icon too.

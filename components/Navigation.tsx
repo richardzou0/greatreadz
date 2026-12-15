@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BooksIcon, CompassIcon, HomeIcon, PeopleIcon } from "./Icons";
+import { BooksIcon, CompassIcon, HomeIcon, PeopleIcon, SearchIcon } from "./Icons";
+import { SearchField, useSearch } from "./search/SearchPanel";
 import { AccountActions, AccountBadge } from "./auth/AccountBadge";
 import { ThemeToggle } from "./ThemeToggle";
 
@@ -28,7 +29,11 @@ export function Sidebar() {
         Greatreadz
       </Link>
 
-      <nav aria-label="Main" className="mt-7 flex flex-col gap-1">
+      <div className="mt-6">
+        <SearchField />
+      </div>
+
+      <nav aria-label="Main" className="mt-4 flex flex-col gap-1">
         {NAV.map(({ href, label, Icon }) => {
           const active = isActive(href);
           return (
@@ -69,27 +74,30 @@ export function Sidebar() {
 /** Tab bar along the bottom on phones and tablets. */
 export function BottomNav() {
   const isActive = useActive();
+  const { open } = useSearch();
+  const tab = (active: boolean) =>
+    `flex flex-col items-center gap-1.5 pt-3 text-[11px] transition-colors ${active ? "font-semibold text-accent" : "font-medium text-muted"}`;
+  const links = NAV.map(({ href, label, Icon }) => {
+    const active = isActive(href);
+    return (
+      <Link key={href} href={href} aria-current={active ? "page" : undefined} className={tab(active)}>
+        <Icon size={22} className={active ? "" : "text-ink"} />
+        {label}
+      </Link>
+    );
+  });
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-40 grid h-[84px] grid-cols-4 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 grid h-[84px] grid-cols-5 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
     >
-      {NAV.map(({ href, label, Icon }) => {
-        const active = isActive(href);
-        return (
-          <Link
-            key={href}
-            href={href}
-            aria-current={active ? "page" : undefined}
-            className={`flex flex-col items-center gap-1.5 pt-3 text-[11px] transition-colors ${
-              active ? "font-semibold text-accent" : "font-medium text-muted"
-            }`}
-          >
-            <Icon size={22} className={active ? "" : "text-ink"} />
-            {label}
-          </Link>
-        );
-      })}
+      {links.slice(0, 2)}
+      {/* Search sits in the middle, where it's easiest to reach */}
+      <button onClick={open} className={tab(false)}>
+        <SearchIcon size={22} className="text-ink" />
+        Search
+      </button>
+      {links.slice(2)}
     </nav>
   );
 }

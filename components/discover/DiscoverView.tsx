@@ -3,13 +3,12 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
-import { books, booksByGenre, genres, getBook, moods, paceOf, paces, topMood } from "@/lib/data";
+import { booksByGenre, genres, getBook, moods, paceOf, paces, topMood } from "@/lib/data";
 import { BookCover } from "../BookCover";
-import { ChevronRightIcon, FlagIcon, ListIcon, PeopleIcon, ScanIcon, SearchIcon } from "../Icons";
+import { ChevronRightIcon, FlagIcon, ListIcon, PeopleIcon } from "../Icons";
 import { useReading, useRecommendations } from "../ReadingProvider";
 import { TrackRecommendation } from "../TrackRecommendation";
 import { ShelfReveal } from "../ShelfReveal";
-import { ScanSheet } from "./ScanSheet";
 import { ShelfBook } from "../ShelfBook";
 import { ThemeToggle } from "../ThemeToggle";
 import { Eyebrow, PageTitle } from "../ui";
@@ -27,8 +26,6 @@ export function DiscoverView() {
   const [mood, setMood] = useState(startMood && moods.includes(startMood) ? startMood : topMood);
   const [pace, setPace] = useState("Fast");
   const [genre, setGenre] = useState<string | null>(null);
-  const [scanning, setScanning] = useState(false);
-  const [query, setQuery] = useState("");
 
   const { picks: allPicks, lovedCount, personal } = useRecommendations();
 
@@ -40,57 +37,12 @@ export function DiscoverView() {
   }, [allPicks, mood, pace]);
   const fallbackNote = anyPace ? `Nothing ${pace.toLowerCase()}-paced fits, so here's any pace. ` : "";
 
-  const results = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return [];
-    return Object.values(books)
-      .filter((b) => b.title.toLowerCase().includes(q) || b.author.toLowerCase().includes(q));
-  }, [query]);
 
   return (
     <main className="mx-auto max-w-[1216px] px-5 pb-12 pt-14 lg:px-12 lg:pt-10">
       <PageTitle right={<ThemeToggle className="lg:hidden" />}>Discover</PageTitle>
 
-      {/* The one search */}
-      <div className="relative mt-4 max-w-[720px] lg:mt-6">
-        <div className="flex h-[50px] items-center gap-3 rounded-full border border-line bg-surface pl-[18px] pr-1 focus-within:border-accent lg:h-14 lg:pl-5 lg:pr-1.5">
-          <SearchIcon size={20} className="shrink-0 text-muted" />
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search books, authors, friends and clubs"
-            aria-label="Search books, authors, friends and clubs"
-            className="h-full min-w-0 flex-1 bg-transparent text-[14px] placeholder:text-muted focus:outline-none lg:text-[16px]"
-          />
-          <button
-            aria-label="Scan a barcode"
-            onClick={() => setScanning(true)}
-            className="flex h-[42px] shrink-0 items-center gap-2 rounded-full bg-accent-soft px-[11px] text-[14px] font-semibold text-accent transition-transform active:scale-95 lg:h-11 lg:px-4"
-          >
-            <ScanIcon size={20} />
-            <span className="hidden lg:inline">Scan</span>
-          </button>
-        </div>
-        {query && (
-          <ul className="animate-fade-in absolute inset-x-0 top-[calc(100%+6px)] z-30 max-h-[min(420px,60dvh)] overflow-y-auto rounded-2xl border border-line bg-surface p-1.5 shadow-modal">
-            {results.length === 0 && <li className="px-4 py-3 text-[14px] text-muted">No books match “{query}”. Try an author.</li>}
-            {results.map((b) => (
-              <li key={b.slug}>
-                <Link href={`/book/${b.slug}`} className="flex items-center gap-3 rounded-xl p-2 hover:bg-accent-soft">
-                  <BookCover slug={b.slug} href={null} size="sm" className="w-8 shrink-0" />
-                  <span>
-                    <span className="block font-serif text-[16px] font-medium">{b.title}</span>
-                    <span className="block text-[12px] text-muted">{b.author}</span>
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-
-      <Eyebrow className="mt-6 lg:mt-11">I&apos;m in the mood for</Eyebrow>
+      <Eyebrow className="mt-6 lg:mt-8">I&apos;m in the mood for</Eyebrow>
       <div role="radiogroup" aria-label="Mood" className="mt-2.5 grid grid-cols-3 gap-2 lg:mt-3.5 lg:grid-cols-6 lg:gap-3">
         {moods.map((m) => (
           <button
@@ -224,7 +176,6 @@ export function DiscoverView() {
           ))}
         </ul>
       </section>
-      {scanning && <ScanSheet onClose={() => setScanning(false)} />}
     </main>
   );
 }

@@ -26,6 +26,10 @@ export type Book = {
   community?: { avg: number; count: number; bars: [number, number, number, number, number] };
   /** One line on why it's recommended (recommendations only) */
   why?: string;
+  /** Cover image for books found on Open Library */
+  coverUrl?: string;
+  /** Found through search (Open Library), rather than part of the built-in catalogue */
+  external?: boolean;
 };
 
 // Turns Open Library star counts (1★…5★) into the 5★…1★ percentages the page shows.
@@ -296,10 +300,40 @@ const COVERS = new Set([
   "between-two-kingdoms",
 ]);
 /** Path to a book's real cover, or undefined to use the coloured stand-in */
-export const coverImage = (slug: string) => (USE_REAL_COVERS && COVERS.has(slug) ? `/covers/${slug}.jpg` : undefined);
+export const coverImage = (slug: string) => {
+  if (!USE_REAL_COVERS) return undefined;
+  if (COVERS.has(slug)) return `/covers/${slug}.jpg`;
+  return books[slug]?.coverUrl;
+};
 
 export const books: Record<string, Book> = Object.fromEntries(list.map((b) => [b.slug, b]));
 export const getBook = (slug: string) => books[slug];
+
+/** The built-in catalogue only (search results and other found books are added to `books` at runtime). */
+export const catalogue = list;
+
+/** What gets saved with a shelf entry for a found book, so it can be shown again later. */
+export type BookSnapshot = Pick<Book, "title" | "author" | "shortAuthor" | "year" | "pages" | "cover" | "coverInk" | "moods" | "coverUrl" | "community">;
+
+export const snapshotOf = (b: Book): BookSnapshot => ({
+  title: b.title,
+  author: b.author,
+  shortAuthor: b.shortAuthor,
+  year: b.year,
+  pages: b.pages,
+  cover: b.cover,
+  coverInk: b.coverInk,
+  moods: b.moods,
+  coverUrl: b.coverUrl,
+  community: b.community,
+});
+
+export const fromSnapshot = (slug: string, s: BookSnapshot): Book => ({ slug, blurb: "", external: true, ...s });
+
+/** Make a book found on Open Library known to every screen (covers, shelves, stats, the log sheet). */
+export function registerBook(book: Book) {
+  if (!books[book.slug]) books[book.slug] = book;
+}
 
 const onShelf = (key: ShelfKey) => list.filter((b) => b.shelf === key);
 
@@ -410,14 +444,14 @@ export const { stats, favouriteAuthor, readingTaste, topMood, challenge, challen
 // Until they've rated anything that high, picks fall back to what Open Library readers rate best.
 const overlap = (a: string[], b: string[]) => a.filter((m) => b.includes(m)).length / new Set([...a, ...b]).size;
 
-export type Pick = { slug: string; match: number | null };
+export type Suggestion = { slug: string; match: number | null };
 
 export function recommend(readSlugs: string[], ratingOf: (slug: string) => number, isShelved: (slug: string) => boolean) {
   const loved = readSlugs.map(getBook).filter((b) => b && ratingOf(b.slug) >= 4);
   const candidates = list.filter((b) => !isShelved(b.slug));
 
   if (!loved.length) {
-    const picks: Pick[] = candidates
+    const picks: Suggestion[] = candidates
       .filter((b) => b.community)
       .sort((a, b) => (b.community?.avg ?? 0) - (a.community?.avg ?? 0))
       .map((b) => ({ slug: b.slug, match: null }));
@@ -430,7 +464,7 @@ export function recommend(readSlugs: string[], ratingOf: (slug: string) => numbe
   }, {});
   const profileSize = Math.hypot(...Object.values(profile)) || 1;
   const similarity = (b: Book) => sum(b.moods.map((m) => profile[m] ?? 0)) / (profileSize * Math.sqrt(b.moods.length));
-  const picks: Pick[] = candidates
+  const picks: Suggestion[] = candidates
     .map((b) => ({ slug: b.slug, match: Math.min(99, Math.round(similarity(b) * 100)) }))
     .sort((a, b) => (b.match ?? 0) - (a.match ?? 0));
   return { picks, lovedCount: loved.length, personal: true };
@@ -499,10 +533,9 @@ export const followReviews: Record<string, { initial: string; name: string; rati
 };
 
 /** Books that share the most moods with this one, leaving out ones Rich has already read. */
-export function similarTo(slug: string, n = 6) {
-  const me = getBook(slug);
+export function similarTo(me: Book, n = 6) {
   return list
-    .filter((b) => b.slug !== slug && b.shelf !== "read")
+    .filter((b) => b.slug !== me.slug && b.shelf !== "read")
     .map((b) => ({ slug: b.slug, score: overlap(me.moods, b.moods) + (b.author === me.author ? 0.15 : 0) }))
     .sort((a, b) => b.score - a.score)
     .slice(0, n)

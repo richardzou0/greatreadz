@@ -11,14 +11,26 @@ import { ShelfBook } from "@/components/ShelfBook";
 import { TrackRecommendation } from "@/components/TrackRecommendation";
 import { BackIcon, ShareIcon } from "@/components/Icons";
 import { Eyebrow } from "@/components/ui";
-import { books, followReviews, getBook, similarTo } from "@/lib/data";
+import { cache } from "react";
+import { RegisterBook } from "@/components/book/RegisterBook";
+import { catalogue, followReviews, getBook, similarTo } from "@/lib/data";
+import { getOpenLibraryBook, isExternal, toBook } from "@/lib/openlibrary";
 
+// Built-in books are pre-built; any other book (slug "ol-…") is fetched from Open Library on first visit.
 export function generateStaticParams() {
-  return Object.keys(books).map((slug) => ({ slug }));
+  return catalogue.map((b) => ({ slug: b.slug }));
 }
 
+const loadBook = cache(async (slug: string) => {
+  const builtIn = getBook(slug);
+  if (builtIn && !builtIn.external) return builtIn;
+  if (!isExternal(slug)) return null;
+  const found = await getOpenLibraryBook(slug);
+  return found ? toBook(found) : null;
+});
+
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
-  const book = getBook((await params).slug);
+  const book = await loadBook((await params).slug);
   return { title: book ? `${book.title} · Greatreadz` : "Book not found" };
 }
 
@@ -26,17 +38,18 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 // Book page: cover first, one clear shelf button, people you follow before strangers.
 export default async function BookPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const book = getBook(slug);
+  const book = await loadBook(slug);
   if (!book) notFound();
 
   const reviews = followReviews[slug] ?? [];
   const friendsAvg = reviews.length ? reviews.reduce((a, r) => a + r.rating, 0) / reviews.length : null;
   const c = book.community;
   const lovedPct = c ? c.bars[0] + c.bars[1] : 0;
-  const similar = similarTo(slug, 6);
+  const similar = similarTo(book, 6);
 
   return (
     <main className="relative">
+      {book.external && <RegisterBook book={book} />}
       {/* Soft green band behind the cover */}
       <div className="absolute inset-x-0 top-0 h-[188px] bg-band lg:h-[212px]" aria-hidden />
 
@@ -64,7 +77,8 @@ export default async function BookPage({ params }: { params: Promise<{ slug: str
               <div className="min-w-0 pb-1 lg:hidden">
                 <h1 className="font-serif text-[28px] font-medium leading-tight">{book.title}</h1>
                 <p className="mt-0.5 text-[14px] text-muted">
-                  {book.author} · {book.year}
+                  {book.author}
+                  {book.year ? ` · ${book.year}` : ""}
                 </p>
                 <p className="mt-1 text-[13px] leading-snug text-muted">{book.series ?? book.moods.slice(0, 3).join(" · ")}</p>
                 <MyRating slug={slug} variant="phone" />
@@ -88,7 +102,8 @@ export default async function BookPage({ params }: { params: Promise<{ slug: str
             <div className="hidden lg:block lg:pt-6">
               <h1 className="font-serif text-[56px] font-medium leading-none tracking-[-0.01em]">{book.title}</h1>
               <p className="mt-5 text-[17px] text-muted">
-                {book.author} · {book.year}
+                {book.author}
+                {book.year ? ` · ${book.year}` : ""}
                 {book.series && ` · ${book.series}`}
               </p>
               <MyRating
@@ -120,7 +135,9 @@ export default async function BookPage({ params }: { params: Promise<{ slug: str
                   </li>
                 ))}
               </ul>
-              <p className="mt-6 max-w-[540px] text-[17px] leading-[1.6]">{book.blurb}</p>
+              <p className="mt-6 max-w-[540px] text-[17px] leading-[1.6]">
+                {book.blurb || <span className="text-muted">Open Library doesn&apos;t have a description for this book yet.</span>}
+              </p>
             </div>
 
             <div className="mt-3.5 grid gap-3.5 lg:mt-9 lg:grid-cols-2">
@@ -131,7 +148,7 @@ export default async function BookPage({ params }: { params: Promise<{ slug: str
                   <span className="rounded-lg border border-accent px-2 py-px text-[10px] normal-case tracking-normal">Summary · beta</span>
                 </p>
                 <p className="mt-2.5 text-[15px] leading-[1.55] lg:text-[16px]">
-                  <span className="lg:hidden">{book.blurb} </span>
+                  {book.blurb && <span className="lg:hidden">{book.blurb} </span>}
                   {c && c.count >= 10 ? (
                     <>
                       {lovedPct >= 75 ? "Most readers loved it" : lovedPct >= 55 ? "Most readers liked it" : "Readers are split on this one"}:{" "}

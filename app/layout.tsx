@@ -5,6 +5,7 @@ import { AgentationProvider } from "@/components/AgentationProvider";
 import { AuthProvider } from "@/components/AuthProvider";
 import { BottomNav, Sidebar } from "@/components/Navigation";
 import { ReadingProvider } from "@/components/ReadingProvider";
+import { SearchProvider } from "@/components/search/SearchPanel";
 
 const newsreader = Newsreader({
   subsets: ["latin"],
@@ -45,11 +46,15 @@ export default function RootLayout({
       <body className="font-sans antialiased">
         <AuthProvider>
           <ReadingProvider>
-            <div className="flex min-h-dvh">
-              <Sidebar />
-              <div className="min-w-0 flex-1 pb-[84px] lg:pb-0">{children}</div>
-            </div>
-            <BottomNav />
+            <SearchProvider>
+              <div className="flex min-h-dvh">
+                <Sidebar />
+                <div className="min-w-0 flex-1 pb-[84px] lg:pb-0">
+                  {children}
+                </div>
+              </div>
+              <BottomNav />
+            </SearchProvider>
           </ReadingProvider>
         </AuthProvider>
         <AgentationProvider />

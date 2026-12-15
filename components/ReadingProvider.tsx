@@ -1,7 +1,19 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { books, CHALLENGE_GOAL, recommend, summarise, type ShelfKey } from "@/lib/data";
+import {
+  books,
+  CHALLENGE_GOAL,
+  fromSnapshot,
+  getBook,
+  recommend,
+  registerBook,
+  snapshotOf,
+  summarise,
+  type BookSnapshot,
+  type ShelfKey,
+} from "@/lib/data";
+import { isExternal } from "@/lib/openlibrary";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "./AuthProvider";
 import { LogSheet } from "./LogSheet";
@@ -29,6 +41,8 @@ type Ctx = {
 
 const ReadingContext = createContext<Ctx | null>(null);
 const KEY = "gr-concept-reading-v2";
+// Guests: details of books they shelved from search, keyed by slug
+const FOUND_KEY = "gr-concept-found-books";
 const GOAL_KEY = "gr-concept-goal";
 
 // Guests start from Rich's real shelves in lib/data.ts.
@@ -55,7 +69,7 @@ const emptyShelves: Record<string, Shelf> = Object.fromEntries(Object.keys(books
 const blankLog = (slug: string): Log => ({ slug, page: 0, status: "reading", rating: 0, note: "" });
 const statusFor = (shelf: ShelfKey): Status => (shelf === "read" ? "finished" : shelf === "dnf" ? "dnf" : "reading");
 
-type Row = { slug: string; shelf: ShelfKey; page: number; rating: number; note: string };
+type Row = { slug: string; shelf: ShelfKey; page: number; rating: number; note: string; book: BookSnapshot | null };
 
 // Keeps progress, ratings and shelves for every book in one place,
 // so the log sheet, home page, book pages and My shelf all stay in step.
@@ -82,11 +96,15 @@ export function ReadingProvider({ children }: { children: React.ReactNode }) {
       setLoading(true);
       let cancelled = false;
       Promise.all([
-        sb.from("shelf_books").select("slug, shelf, page, rating, note"),
+        sb.from("shelf_books").select("slug, shelf, page, rating, note, book"),
         sb.from("user_settings").select("goal").maybeSingle(),
       ]).then(([shelfRes, settingsRes]) => {
         if (cancelled) return;
-        const rows = (shelfRes.data ?? []) as Row[];
+        const rows = ((shelfRes.data ?? []) as Row[]).filter((r) => {
+          // Found books come with their own details; register them before anything renders them
+          if (r.book) registerBook(fromSnapshot(r.slug, r.book));
+          return !!getBook(r.slug);
+        });
         setShelves({ ...emptyShelves, ...Object.fromEntries(rows.map((r) => [r.slug, r.shelf])) });
         setLogs(
           Object.fromEntries(
@@ -106,6 +124,8 @@ export function ReadingProvider({ children }: { children: React.ReactNode }) {
     let nextShelves = demoShelves;
     let nextGoal = CHALLENGE_GOAL;
     try {
+      const found = JSON.parse(localStorage.getItem(FOUND_KEY) ?? "{}") as Record<string, BookSnapshot>;
+      for (const [slug, snap] of Object.entries(found)) registerBook(fromSnapshot(slug, snap));
       const saved = JSON.parse(localStorage.getItem(KEY) ?? "null");
       if (saved?.logs) nextLogs = { ...demoLogs, ...saved.logs };
       if (saved?.shelves) nextShelves = { ...demoShelves, ...saved.shelves };
@@ -122,6 +142,13 @@ export function ReadingProvider({ children }: { children: React.ReactNode }) {
   const persistLocal = (nextLogs: Record<string, Log>, nextShelves: Record<string, Shelf>) => {
     try {
       localStorage.setItem(KEY, JSON.stringify({ logs: nextLogs, shelves: nextShelves }));
+      // Keep the details of any found books on the shelves, so they show up next visit
+      const found = Object.fromEntries(
+        Object.keys(nextShelves)
+          .filter((slug) => nextShelves[slug] && isExternal(slug) && getBook(slug))
+          .map((slug) => [slug, snapshotOf(getBook(slug))])
+      );
+      localStorage.setItem(FOUND_KEY, JSON.stringify(found));
     } catch {}
   };
 
@@ -139,6 +166,7 @@ export function ReadingProvider({ children }: { children: React.ReactNode }) {
             page: log?.page ?? 0,
             rating: log?.rating ?? 0,
             note: log?.note ?? "",
+            book: isExternal(slug) && getBook(slug) ? snapshotOf(getBook(slug)) : null,
             updated_at: new Date().toISOString(),
           },
           { onConflict: "user_id,slug" }

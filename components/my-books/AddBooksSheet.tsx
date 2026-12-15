@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { books, shelves, type ShelfKey } from "@/lib/data";
+import { books, shelves, type Book, type ShelfKey } from "@/lib/data";
+import { matchScore } from "@/lib/search";
 import { BookCover } from "../BookCover";
 import { CheckIcon, CloseIcon, PlusIcon, SearchIcon } from "../Icons";
 import { useReading, useRecommendations, type Status } from "../ReadingProvider";
+import { useBookSearch } from "../search/useBookSearch";
 import { useDialogFocus } from "../useDialogFocus";
 
 const shelfLabel = Object.fromEntries(shelves.map((s) => [s.key, s.label]));
@@ -19,7 +21,7 @@ const SETUP: Record<ShelfKey, { title: string; hint: string; from: (ShelfKey | n
   dnf: { title: "Log a book you didn't finish", hint: "Pick one, then set where you stopped", from: [null, "want", "reading"], log: "dnf" },
 };
 
-// Search the catalogue and put books on a shelf.
+// Search any book (the catalogue first, then Open Library) and put it on a shelf.
 export function AddBooksSheet({ shelf, onClose }: { shelf: ShelfKey; onClose: () => void }) {
   const { shelfOf, setShelf, openLog } = useReading();
   const { picks } = useRecommendations();
@@ -50,14 +52,28 @@ export function AddBooksSheet({ shelf, onClose }: { shelf: ShelfKey; onClose: ()
     };
   }, []);
 
-  // Books that can move onto this shelf. Unshelved ones first, best matches for Rich's taste first.
+  const { remote, loading, failed, showingResultsFor } = useBookSearch(query);
+  const fits = (slug: string) => setup.from.includes(shelfOf(slug)) || added.includes(slug);
+
+  // Books that can move onto this shelf. With no search: unshelved first, best matches for your taste first.
+  // With a search: typo-tolerant matches, best first.
   const results = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return Object.values(books)
-      .filter((b) => setup.from.includes(shelfOf(b.slug)) || added.includes(b.slug))
-      .filter((b) => !q || b.title.toLowerCase().includes(q) || b.author.toLowerCase().includes(q))
-      .sort((a, b) => Number(!!shelfOf(a.slug)) - Number(!!shelfOf(b.slug)) || (matchOf[b.slug] ?? 0) - (matchOf[a.slug] ?? 0));
+    const q = query.trim();
+    const pool = Object.values(books).filter((b) => (!b.external || shelfOf(b.slug) || added.includes(b.slug)) && fits(b.slug));
+    if (q.length < 2) {
+      return pool.sort(
+        (a, b) => Number(!!shelfOf(a.slug)) - Number(!!shelfOf(b.slug)) || (matchOf[b.slug] ?? 0) - (matchOf[a.slug] ?? 0)
+      );
+    }
+    return pool
+      .map((b) => ({ b, s: matchScore(q, b.title, b.author) }))
+      .filter((r) => r.s >= 0.55)
+      .sort((a, b) => b.s - a.s)
+      .map((r) => r.b);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query, shelfOf, added, setup, matchOf]);
+  // Every other book, from Open Library
+  const more = remote.filter((b) => fits(b.slug) && !results.some((r) => r.slug === b.slug));
 
   const choose = (slug: string) => {
     if (setup.log) {
@@ -73,6 +89,42 @@ export function AddBooksSheet({ shelf, onClose }: { shelf: ShelfKey; onClose: ()
       setShelf(slug, shelf);
       setAdded((a) => [...a, slug]);
     }
+  };
+
+  const Row = ({ book: b }: { book: Book }) => {
+    const current = shelfOf(b.slug);
+    const on = current === shelf;
+    return (
+      <li>
+        <div className="flex items-center gap-3 rounded-2xl p-2 hover:bg-surface">
+          <BookCover slug={b.slug} href={null} size="sm" className="w-11 shrink-0" />
+          <div className="min-w-0 flex-1">
+            <p className="truncate font-serif text-[17px] font-medium">{b.title}</p>
+            <p className="truncate text-[13px] text-muted">
+              {b.author}
+              {current && !on ? (
+                <span> · on {shelfLabel[current]}</span>
+              ) : matchOf[b.slug] ? (
+                <span className="font-semibold text-accent"> · {matchOf[b.slug]}% match</span>
+              ) : b.year ? (
+                <span> · {b.year}</span>
+              ) : null}
+            </p>
+          </div>
+          <button
+            onClick={() => choose(b.slug)}
+            aria-pressed={setup.log ? undefined : on}
+            aria-label={on ? `Remove ${b.title} from ${shelfLabel[shelf]}` : `Add ${b.title} to ${shelfLabel[shelf]}`}
+            className={`flex h-11 shrink-0 items-center gap-1.5 rounded-full px-4 text-[13px] font-semibold transition-all active:scale-95 ${
+              on ? "bg-accent text-on-accent" : "border border-accent text-accent hover:bg-accent-soft"
+            }`}
+          >
+            {on ? <CheckIcon size={15} /> : <PlusIcon size={15} />}
+            {on ? "Added" : current ? "Move" : "Add"}
+          </button>
+        </div>
+      </li>
+    );
   };
 
   return (
@@ -109,53 +161,45 @@ export function AddBooksSheet({ shelf, onClose }: { shelf: ShelfKey; onClose: ()
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search by title or author"
-              aria-label="Search by title or author"
+              placeholder="Search any book by title or author"
+              aria-label="Search any book by title or author"
               className="h-full min-w-0 flex-1 bg-transparent text-[15px] placeholder:text-muted focus:outline-none"
             />
           </div>
         </div>
 
-        <ul className="mt-3 flex-1 overflow-y-auto px-3 pb-3 lg:px-5">
-          {results.length === 0 && (
-            <li className="px-2 py-6 text-center text-[14px] text-muted">
-              {query ? `No books match “${query}” yet.` : "Every book in the catalogue is already on a shelf."}
-            </li>
+        <div className="mt-3 flex-1 overflow-y-auto px-3 pb-3 lg:px-5">
+          {showingResultsFor && (
+            <p className="px-2 pb-2 text-[13px] text-muted" aria-live="polite">
+              Showing results for <span className="font-semibold text-ink">{showingResultsFor}</span>
+            </p>
           )}
-          {results.map((b) => {
-            const current = shelfOf(b.slug);
-            const on = current === shelf;
-            return (
-              <li key={b.slug}>
-                <div className="flex items-center gap-3 rounded-2xl p-2 hover:bg-surface">
-                  <BookCover slug={b.slug} href={null} size="sm" className="w-11 shrink-0" />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-serif text-[17px] font-medium">{b.title}</p>
-                    <p className="truncate text-[13px] text-muted">
-                      {b.author}
-                      {current && !on ? (
-                        <span> · on {shelfLabel[current]}</span>
-                      ) : matchOf[b.slug] ? (
-                        <span className="font-semibold text-accent"> · {matchOf[b.slug]}% match</span>
-                      ) : null}
-                    </p>
-                  </div>
-                  <button
-                    onClick={() => choose(b.slug)}
-                    aria-pressed={setup.log ? undefined : on}
-                    aria-label={on ? `Remove ${b.title} from ${shelfLabel[shelf]}` : `Add ${b.title} to ${shelfLabel[shelf]}`}
-                    className={`flex h-11 shrink-0 items-center gap-1.5 rounded-full px-4 text-[13px] font-semibold transition-all active:scale-95 ${
-                      on ? "bg-accent text-on-accent" : "border border-accent text-accent hover:bg-accent-soft"
-                    }`}
-                  >
-                    {on ? <CheckIcon size={15} /> : <PlusIcon size={15} />}
-                    {on ? "Added" : current ? "Move" : "Add"}
-                  </button>
-                </div>
+          <ul>
+            {results.length === 0 && query.trim().length < 3 && (
+              <li className="px-2 py-6 text-center text-[14px] text-muted">
+                {query ? `No books match “${query}” yet.` : "Search for any book above."}
               </li>
-            );
-          })}
-        </ul>
+            )}
+            {results.map((b) => (
+              <Row key={b.slug} book={b} />
+            ))}
+          </ul>
+          {query.trim().length >= 3 && (
+            <section aria-label="More books" className={results.length ? "mt-4" : ""}>
+              <p className="px-2 pb-1 text-[12px] font-semibold uppercase tracking-[0.08em] text-muted">More books</p>
+              {loading && <p className="px-2 py-2 text-[14px] text-muted">Searching Open Library…</p>}
+              {failed && <p className="px-2 py-2 text-[14px] text-muted">Couldn&apos;t reach Open Library. Try again in a moment.</p>}
+              {!loading && !failed && more.length === 0 && results.length === 0 && (
+                <p className="px-2 py-2 text-[14px] text-muted">No books found for “{query.trim()}”. Try the author&apos;s name.</p>
+              )}
+              <ul>
+                {more.map((b) => (
+                  <Row key={b.slug} book={b} />
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
 
         <div className="border-t border-line px-5 py-4 lg:px-7">
           <button
