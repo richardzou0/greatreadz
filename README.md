@@ -30,7 +30,10 @@ npm run dev
 Then open http://localhost:3000. Try **Update progress** on Home, the **Verified readers** switch on `/book/red-rising`, and the mood buttons on `/discover`.
 
 ## Stack
-Next.js (App Router), React, Tailwind CSS v4. No backend: the shelves (real books and ratings; friends are sample content) live in `lib/data.ts`, and any changes a visitor makes are saved in their browser.
+Next.js (App Router), React, Tailwind CSS v4, Supabase.
+
+- **Guests** see Rich's demo shelves (real books and ratings; friends are sample content) from `lib/data.ts`, and their changes stay in their browser.
+- **Test accounts** (email + password) save each tester's shelves to Supabase and log a few usage events for a small friends test. The database setup is in `supabase/migrations/`, and the settings it needs are listed in `.env.example`. Without them, the site runs as the demo only.
 
 The original design files are in `public/` as SVGs.
 

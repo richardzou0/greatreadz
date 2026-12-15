@@ -1,7 +1,9 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { books, CHALLENGE_GOAL, summarise, type ShelfKey } from "@/lib/data";
+import { books, CHALLENGE_GOAL, recommend, summarise, type ShelfKey } from "@/lib/data";
+import { supabase } from "@/lib/supabase";
+import { useAuth } from "./AuthProvider";
 import { LogSheet } from "./LogSheet";
 
 export type Status = "reading" | "finished" | "dnf";
@@ -9,6 +11,10 @@ export type Shelf = ShelfKey | null;
 export type Log = { slug: string; page: number; status: Status; rating: number; note: string };
 
 type Ctx = {
+  /** "demo": a guest looking at Rich's shelves. "account": a signed-in reader's own shelves. */
+  mode: "demo" | "account";
+  /** True while a signed-in reader's shelves are loading */
+  loading: boolean;
   logOf: (slug: string) => Log;
   saveLog: (next: Log) => void;
   openLog: (slug: string, status?: Status) => void;
@@ -25,11 +31,11 @@ const ReadingContext = createContext<Ctx | null>(null);
 const KEY = "gr-concept-reading-v2";
 const GOAL_KEY = "gr-concept-goal";
 
-// Starting point comes straight from Rich's real shelves in lib/data.ts.
-const initialShelves: Record<string, Shelf> = Object.fromEntries(
+// Guests start from Rich's real shelves in lib/data.ts.
+const demoShelves: Record<string, Shelf> = Object.fromEntries(
   Object.values(books).map((b) => [b.slug, b.shelf ?? null])
 );
-const initialLogs: Record<string, Log> = Object.fromEntries(
+const demoLogs: Record<string, Log> = Object.fromEntries(
   Object.values(books)
     .filter((b) => b.shelf)
     .map((b) => [
@@ -43,40 +49,103 @@ const initialLogs: Record<string, Log> = Object.fromEntries(
       } satisfies Log,
     ])
 );
+// Signed-in readers start with empty shelves.
+const emptyShelves: Record<string, Shelf> = Object.fromEntries(Object.keys(books).map((slug) => [slug, null]));
 
 const blankLog = (slug: string): Log => ({ slug, page: 0, status: "reading", rating: 0, note: "" });
+const statusFor = (shelf: ShelfKey): Status => (shelf === "read" ? "finished" : shelf === "dnf" ? "dnf" : "reading");
+
+type Row = { slug: string; shelf: ShelfKey; page: number; rating: number; note: string };
 
 // Keeps progress, ratings and shelves for every book in one place,
-// so the log sheet, home page, book pages and My books all stay in step.
+// so the log sheet, home page, book pages and My shelf all stay in step.
+// Guests' changes are saved in their browser; signed-in readers' changes are saved to their account.
 export function ReadingProvider({ children }: { children: React.ReactNode }) {
-  const [logs, setLogs] = useState(initialLogs);
-  const [shelves, setShelves] = useState(initialShelves);
-  const [open, setOpen] = useState<{ slug: string; status?: Status } | null>(null);
+  const { status: authStatus, user } = useAuth();
+  const mode = user ? "account" : "demo";
+  const [logs, setLogs] = useState(demoLogs);
+  const [shelves, setShelves] = useState(demoShelves);
   const [goal, setGoalState] = useState(CHALLENGE_GOAL);
+  const [loading, setLoading] = useState(false);
+  const [open, setOpen] = useState<{ slug: string; status?: Status } | null>(null);
 
-  // Restore whatever this reader changed last time (browser only).
+  // Load the right shelves whenever someone signs in or out.
   useEffect(() => {
+    if (authStatus === "loading") return;
+    const sb = supabase();
+    /* eslint-disable react-hooks/set-state-in-effect */
+    if (user && sb) {
+      // Clear Rich's demo shelves straight away, then fill in the reader's own.
+      setShelves(emptyShelves);
+      setLogs({});
+      setGoalState(CHALLENGE_GOAL);
+      setLoading(true);
+      let cancelled = false;
+      Promise.all([
+        sb.from("shelf_books").select("slug, shelf, page, rating, note"),
+        sb.from("user_settings").select("goal").maybeSingle(),
+      ]).then(([shelfRes, settingsRes]) => {
+        if (cancelled) return;
+        const rows = (shelfRes.data ?? []) as Row[];
+        setShelves({ ...emptyShelves, ...Object.fromEntries(rows.map((r) => [r.slug, r.shelf])) });
+        setLogs(
+          Object.fromEntries(
+            rows.map((r) => [r.slug, { slug: r.slug, page: r.page, status: statusFor(r.shelf), rating: Number(r.rating), note: r.note }])
+          )
+        );
+        if (settingsRes.data?.goal) setGoalState(settingsRes.data.goal);
+        setLoading(false);
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    // Guest: Rich's demo shelves, plus anything this browser changed last time.
+    let nextLogs = demoLogs;
+    let nextShelves = demoShelves;
+    let nextGoal = CHALLENGE_GOAL;
     try {
-      const raw = localStorage.getItem(KEY);
-      if (raw) {
-        // Read after mount so the server and browser render the same first frame.
-        /* eslint-disable react-hooks/set-state-in-effect */
-        const saved = JSON.parse(raw);
-        if (saved.logs) setLogs((l) => ({ ...l, ...saved.logs }));
-        if (saved.shelves) setShelves((s) => ({ ...s, ...saved.shelves }));
-
-        /* eslint-enable react-hooks/set-state-in-effect */
-      }
+      const saved = JSON.parse(localStorage.getItem(KEY) ?? "null");
+      if (saved?.logs) nextLogs = { ...demoLogs, ...saved.logs };
+      if (saved?.shelves) nextShelves = { ...demoShelves, ...saved.shelves };
       const savedGoal = Number(localStorage.getItem(GOAL_KEY));
-      if (savedGoal > 0) setGoalState(savedGoal);
+      if (savedGoal > 0) nextGoal = savedGoal;
     } catch {}
-  }, []);
+    setLogs(nextLogs);
+    setShelves(nextShelves);
+    setGoalState(nextGoal);
+    setLoading(false);
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, [authStatus, user]);
 
-  const persist = (nextLogs: Record<string, Log>, nextShelves: Record<string, Shelf>) => {
+  const persistLocal = (nextLogs: Record<string, Log>, nextShelves: Record<string, Shelf>) => {
     try {
       localStorage.setItem(KEY, JSON.stringify({ logs: nextLogs, shelves: nextShelves }));
     } catch {}
   };
+
+  /** Save one book to the reader's account (or remove it when shelf is null). */
+  const userId = user?.id;
+  const saveRemote = useCallback(async (slug: string, shelf: Shelf, log: Log | undefined) => {
+    const sb = supabase();
+    if (!sb || !userId) return;
+    const { error } = shelf
+      ? await sb.from("shelf_books").upsert(
+          {
+            user_id: userId,
+            slug,
+            shelf,
+            page: log?.page ?? 0,
+            rating: log?.rating ?? 0,
+            note: log?.note ?? "",
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: "user_id,slug" }
+        )
+      : await sb.from("shelf_books").delete().eq("slug", slug);
+    if (error) console.warn("[shelves]", error.message);
+  }, [userId]);
 
   const saveLog = useCallback(
     (next: Log) => {
@@ -85,22 +154,43 @@ export function ReadingProvider({ children }: { children: React.ReactNode }) {
       const nextShelves = { ...shelves, [next.slug]: shelf };
       setLogs(nextLogs);
       setShelves(nextShelves);
-      persist(nextLogs, nextShelves);
+      if (mode === "account") void saveRemote(next.slug, shelf, next);
+      else persistLocal(nextLogs, nextShelves);
     },
-    [logs, shelves]
+    [logs, shelves, mode, saveRemote]
   );
 
   const setShelf = useCallback(
     (slug: string, shelf: Shelf) => {
       const nextShelves = { ...shelves, [slug]: shelf };
       setShelves(nextShelves);
-      persist(logs, nextShelves);
+      if (mode === "account") void saveRemote(slug, shelf, logs[slug]);
+      else persistLocal(logs, nextShelves);
     },
-    [shelves, logs]
+    [shelves, logs, mode, saveRemote]
+  );
+
+  const setGoal = useCallback(
+    (next: number) => {
+      setGoalState(next);
+      if (mode === "account") {
+        void supabase()
+          ?.from("user_settings")
+          .upsert({ user_id: userId, goal: next, updated_at: new Date().toISOString() }, { onConflict: "user_id" })
+          .then(({ error }) => error && console.warn("[settings]", error.message));
+      } else {
+        try {
+          localStorage.setItem(GOAL_KEY, String(next));
+        } catch {}
+      }
+    },
+    [mode, userId]
   );
 
   const value = useMemo<Ctx>(
     () => ({
+      mode,
+      loading,
       logOf: (slug) => logs[slug] ?? blankLog(slug),
       saveLog,
       openLog: (slug, status) => setOpen({ slug, status }),
@@ -108,14 +198,9 @@ export function ReadingProvider({ children }: { children: React.ReactNode }) {
       setShelf,
       onShelf: (shelf) => Object.keys(shelves).filter((s) => shelves[s] === shelf),
       goal,
-      setGoal: (next) => {
-        setGoalState(next);
-        try {
-          localStorage.setItem(GOAL_KEY, String(next));
-        } catch {}
-      },
+      setGoal,
     }),
-    [logs, shelves, saveLog, setShelf, goal]
+    [mode, loading, logs, shelves, saveLog, setShelf, goal, setGoal]
   );
 
   return (
@@ -147,4 +232,13 @@ export function useReading() {
 export function useSummary() {
   const { onShelf, logOf, goal } = useReading();
   return useMemo(() => summarise(onShelf("read"), (slug) => logOf(slug).rating, goal), [onShelf, logOf, goal]);
+}
+
+/** Live recommendations for whoever is looking: Rich's demo shelves or the reader's own. */
+export function useRecommendations() {
+  const { onShelf, logOf, shelfOf } = useReading();
+  return useMemo(
+    () => recommend(onShelf("read"), (slug) => logOf(slug).rating, (slug) => shelfOf(slug) !== null),
+    [onShelf, logOf, shelfOf]
+  );
 }

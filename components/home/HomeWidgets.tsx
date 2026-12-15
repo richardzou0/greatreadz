@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
-import { CHALLENGE_DAYS_LEFT, friendsActivity, topPick } from "@/lib/data";
+import { CHALLENGE_DAYS_LEFT, friendsActivity, getBook } from "@/lib/data";
+import { trackRecommendation } from "@/lib/events";
 import { BookCover } from "../BookCover";
 import { ProgressBar } from "../ProgressBar";
 import { GoalSheet } from "../my-books/GoalSheet";
-import { useReading, useSummary } from "../ReadingProvider";
+import { useReading, useRecommendations, useSummary } from "../ReadingProvider";
 
 const partOfDay = () => {
   const h = new Date().getHours();
@@ -15,16 +16,34 @@ const partOfDay = () => {
 
 export function Greeting() {
   const part = useSyncExternalStore(() => () => {}, partOfDay, () => "evening");
-  return <>Good {part}, Rich</>;
+  const { mode } = useReading();
+  // Test accounts only collect an email, so signed-in readers get a greeting without a name
+  return mode === "demo" ? <>Good {part}, Rich</> : <>Good {part}</>;
 }
 
 /** One smart pick, with the reason spelled out. */
 export function PickedForYou() {
-  const { shelfOf, setShelf } = useReading();
+  const { mode, shelfOf, setShelf } = useReading();
   const [dismissed, setDismissed] = useState(false);
-  const book = topPick;
+  // Once you act on the pick, keep showing that book (shelving it would otherwise swap in the next pick)
+  const [kept, setKept] = useState<string | null>(null);
+  const { picks, lovedCount, personal } = useRecommendations();
+  const slug = kept ?? picks[0]?.slug;
+  const book = slug ? getBook(slug) : null;
+  if (!book) return null;
+  // Rich's demo picks have hand-written reasons; everyone else gets one worked out from their shelves
+  const why =
+    mode === "demo" && book.why
+      ? book.why
+      : personal
+        ? `Matches the moods of the ${lovedCount === 1 ? "book" : `${lovedCount} books`} you rated 4 stars or higher.`
+        : "One of the best-rated books on Open Library. Rate a few books and picks will match your own taste.";
+  const track = () => trackRecommendation(book.slug, "home_pick");
   const wanted = shelfOf(book.slug) === "want";
-  const toggle = () => setShelf(book.slug, wanted ? null : "want");
+  const toggle = () => {
+    setKept(book.slug);
+    setShelf(book.slug, wanted ? null : "want");
+  };
 
   if (dismissed) {
     return (
@@ -41,14 +60,18 @@ export function PickedForYou() {
   return (
     <div className="rounded-[20px] bg-accent-soft p-4 lg:p-6">
       <div className="flex gap-4">
-        <BookCover slug={book.slug} className="w-16 shrink-0 lg:w-20" size="sm" />
+        <span onClickCapture={track} className="shrink-0">
+          <BookCover slug={book.slug} className="w-16 lg:w-20" size="sm" />
+        </span>
         <div className="min-w-0">
-          <Link href={`/book/${book.slug}`} className="font-serif text-[19px] font-medium hover:underline lg:text-[22px]">
+          <Link href={`/book/${book.slug}`} onClick={track} className="font-serif text-[19px] font-medium hover:underline lg:text-[22px]">
             {book.title}
           </Link>
           <p className="hidden text-[14px] text-muted lg:block">{book.author}</p>
-          <p className="mt-1 text-[12px] leading-snug text-muted lg:mt-1.5 lg:text-[14px] lg:leading-[1.45] lg:text-ink">{book.why}</p>
-          <p className="mt-1.5 hidden text-[12px] text-muted lg:block">Based on your 4+ star books, not on what&apos;s trending</p>
+          <p className="mt-1 text-[12px] leading-snug text-muted lg:mt-1.5 lg:text-[14px] lg:leading-[1.45] lg:text-ink">{why}</p>
+          {personal && (
+            <p className="mt-1.5 hidden text-[12px] text-muted lg:block">Based on your 4+ star books, not on what&apos;s trending</p>
+          )}
           <div className="mt-3 flex gap-2 lg:hidden">
             <PickButtons wanted={wanted} onWant={toggle} onDismiss={() => setDismissed(true)} />
           </div>

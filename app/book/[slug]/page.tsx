@@ -2,12 +2,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BookActions } from "@/components/book/BookActions";
 import { GetIt } from "@/components/book/GetIt";
+import { MyRating } from "@/components/book/MyRating";
 import { RatingBreakdown } from "@/components/book/RatingBreakdown";
 import { BookCover } from "@/components/BookCover";
 import { ShelfReveal } from "@/components/ShelfReveal";
 import { ShareButton } from "@/components/ShareButton";
 import { ShelfBook } from "@/components/ShelfBook";
-import { BackIcon, ShareIcon, StarSmall } from "@/components/Icons";
+import { TrackRecommendation } from "@/components/TrackRecommendation";
+import { BackIcon, ShareIcon } from "@/components/Icons";
 import { Eyebrow } from "@/components/ui";
 import { books, followReviews, getBook, similarTo } from "@/lib/data";
 
@@ -65,11 +67,7 @@ export default async function BookPage({ params }: { params: Promise<{ slug: str
                   {book.author} · {book.year}
                 </p>
                 <p className="mt-1 text-[13px] leading-snug text-muted">{book.series ?? book.moods.slice(0, 3).join(" · ")}</p>
-                {book.myRating && (
-                  <p className="mt-1 flex items-center gap-1 text-[13px] font-semibold">
-                    <StarSmall size={12} className="text-accent" /> You rated it {book.myRating}
-                  </p>
-                )}
+                <MyRating slug={slug} variant="phone" />
               </div>
             </div>
 
@@ -93,24 +91,23 @@ export default async function BookPage({ params }: { params: Promise<{ slug: str
                 {book.author} · {book.year}
                 {book.series && ` · ${book.series}`}
               </p>
-              <p className="mt-2 flex items-center gap-2 text-[15px] text-muted">
-                <StarSmall size={15} className="text-accent" />
-                {book.myRating ? (
-                  <>
-                    You rated it <span className="font-semibold text-ink">{book.myRating}</span>
-                  </>
-                ) : friendsAvg ? (
-                  <>
-                    <span className="font-semibold text-ink">{friendsAvg.toFixed(1)}</span> from {reviews.length} friends
-                  </>
-                ) : c ? (
-                  <>
-                    <span className="font-semibold text-ink">{c.avg.toFixed(1)}</span> from {c.count} readers
-                  </>
-                ) : (
-                  "No ratings yet"
-                )}
-              </p>
+              <MyRating
+                slug={slug}
+                variant="desktop"
+                fallback={
+                  friendsAvg ? (
+                    <>
+                      <span className="font-semibold text-ink">{friendsAvg.toFixed(1)}</span> from {reviews.length} friends
+                    </>
+                  ) : c ? (
+                    <>
+                      <span className="font-semibold text-ink">{c.avg.toFixed(1)}</span> from {c.count} readers
+                    </>
+                  ) : (
+                    "No ratings yet"
+                  )
+                }
+              />
               <ul className="mt-4 flex flex-wrap gap-2">
                 {book.moods.map((m) => (
                   <li key={m}>
@@ -189,9 +186,9 @@ export default async function BookPage({ params }: { params: Promise<{ slug: str
                 className="no-scrollbar -mx-5 mt-3 flex gap-3 overflow-x-auto px-5 lg:mx-0 lg:grid lg:grid-cols-6 lg:gap-[18px] lg:overflow-visible lg:px-0"
               >
                 {similar.map((s) => (
-                  <li key={s} data-shelf-item className="w-[100px] shrink-0 lg:w-auto">
+                  <TrackRecommendation key={s} slug={s} source="also_loved" data-shelf-item className="w-[100px] shrink-0 lg:w-auto">
                     <ShelfBook slug={s} size="sm" />
-                  </li>
+                  </TrackRecommendation>
                 ))}
               </ShelfReveal>
             </section>

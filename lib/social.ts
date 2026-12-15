@@ -1,6 +1,6 @@
 // Community content. The friends, their activity, replies and clubs are SAMPLE content
 // for the concept; the books they mention are real ones from lib/data.ts.
-import { challengeFriends, friendsFinished, getBook, shelfBooks } from "./data";
+import { challengeFriends, friendsFinished, getBook } from "./data";
 
 export type Friend = {
   name: string;
@@ -23,9 +23,9 @@ export const friendByName = Object.fromEntries(friends.map((f) => [f.name, f]));
 /** Books this year, from the challenge leaderboard (Lena hasn't joined the challenge). */
 export const booksThisYear = (name: string) => challengeFriends.find((f) => f.name === name)?.read ?? null;
 
-/** Books a friend has finished that Rich has also read. */
-export function sharedReads(name: string) {
-  const mine = new Set(shelfBooks.read);
+/** Books a friend has finished that the reader has also read. */
+export function sharedReads(name: string, myReads: string[]) {
+  const mine = new Set(myReads);
   return friendsFinished.filter((f) => f.friend === name && mine.has(f.slug)).map((f) => f.slug);
 }
 
@@ -39,19 +39,17 @@ export type Activity = {
   rating?: number;
   review?: string;
   club?: string;
-  /** A note connecting the update to Rich's own shelves */
-  hook?: string;
+  /** A note connecting the update to the reader's own shelves, if it applies to them */
+  hook?: (me: { shelfOf: (slug: string) => string | null; ratingOf: (slug: string) => number }) => string | undefined;
   cheers: number;
   replies: { from: string; text: string }[];
 };
-
-const wants = new Set(shelfBooks.want);
 
 export const activity: Activity[] = [
   {
     id: "a1", friend: "Maya", when: "Today", time: "2h", verb: "started", slug: "a-game-of-thrones",
     club: "Westeros Readalong", cheers: 3,
-    hook: wants.has("a-game-of-thrones") ? "It's on your Want to read. The readalong starts this week." : undefined,
+    hook: ({ shelfOf }) => (shelfOf("a-game-of-thrones") === "want" ? "It's on your Want to read. The readalong starts this week." : undefined),
     replies: [{ from: "Lena", text: "Finally! Don't get attached to anyone." }],
   },
   {
@@ -60,7 +58,7 @@ export const activity: Activity[] = [
   },
   {
     id: "a3", friend: "Lena", when: "Today", time: "8h", verb: "wants to read", slug: "iron-gold", cheers: 1,
-    hook: wants.has("iron-gold") ? "You both want to read this. Start it together?" : undefined,
+    hook: ({ shelfOf }) => (shelfOf("iron-gold") === "want" ? "You both want to read this. Start it together?" : undefined),
     replies: [],
   },
   {
@@ -78,7 +76,12 @@ export const activity: Activity[] = [
   },
   {
     id: "a7", friend: "Maya", when: "This week", time: "Mon", verb: "finished", slug: "red-rising", rating: 4.5,
-    hook: "You rated it 4. You two agree on Pierce Brown.", cheers: 2, replies: [],
+    hook: ({ ratingOf }) => {
+      const r = ratingOf("red-rising");
+      if (!r) return undefined;
+      return r >= 4 ? `You rated it ${r}. You two agree on Pierce Brown.` : `You rated it ${r}. Maya liked it more than you did.`;
+    },
+    cheers: 2, replies: [],
   },
   {
     id: "a8", friend: "Lena", when: "This week", time: "Sun", verb: "joined", club: "The Howlers", cheers: 1, replies: [],

@@ -7,7 +7,7 @@ import { activity, booksThisYear, clubs, friendByName, friends, sharedReads, typ
 import { BookCover } from "../BookCover";
 import { CheckIcon, ChevronRightIcon, PlusIcon, StarSmall } from "../Icons";
 import { ProgressBar } from "../ProgressBar";
-import { useSummary } from "../ReadingProvider";
+import { useReading, useSummary } from "../ReadingProvider";
 import { ThemeToggle } from "../ThemeToggle";
 import { Eyebrow, PageTitle } from "../ui";
 
@@ -109,6 +109,8 @@ function FilterChip({ active, onClick, children }: { active: boolean; onClick: (
 
 function ActivityCard({ item, onFriend }: { item: Activity; onFriend: (name: string) => void }) {
   const friend = friendByName[item.friend];
+  const { shelfOf, logOf } = useReading();
+  const hook = item.hook?.({ shelfOf, ratingOf: (slug) => (shelfOf(slug) ? logOf(slug).rating : 0) });
   const book = item.slug ? getBook(item.slug) : undefined;
   const [cheered, setCheered] = useState(false);
   const [open, setOpen] = useState(false);
@@ -152,9 +154,7 @@ function ActivityCard({ item, onFriend }: { item: Activity; onFriend: (name: str
             </p>
           )}
           {item.review && <p className="mt-2 text-[14px] leading-[1.55] lg:text-[15px]">“{item.review}”</p>}
-          {item.hook && (
-            <p className="mt-3 inline-block rounded-xl bg-accent-soft px-3 py-2 text-[13px] font-medium text-accent">{item.hook}</p>
-          )}
+          {hook && <p className="mt-3 inline-block rounded-xl bg-accent-soft px-3 py-2 text-[13px] font-medium text-accent">{hook}</p>}
 
           <div className="mt-3 flex items-center gap-2">
             <button
@@ -218,6 +218,7 @@ function ActivityCard({ item, onFriend }: { item: Activity; onFriend: (name: str
 }
 
 function FriendsList({ active, onPick }: { active: string | null; onPick: (name: string) => void }) {
+  const myReads = useReading().onShelf("read");
   return (
     <section aria-labelledby="friends-list">
       <Eyebrow>
@@ -227,7 +228,7 @@ function FriendsList({ active, onPick }: { active: string | null; onPick: (name:
         {friends.map((f) => {
           const reading = getBook(f.reading);
           const year = booksThisYear(f.name);
-          const shared = sharedReads(f.name);
+          const shared = sharedReads(f.name, myReads);
           return (
             <li key={f.name}>
               <button

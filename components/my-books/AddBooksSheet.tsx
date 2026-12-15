@@ -1,13 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { books, discoverPicks, shelves, type ShelfKey } from "@/lib/data";
+import { books, shelves, type ShelfKey } from "@/lib/data";
 import { BookCover } from "../BookCover";
 import { CheckIcon, CloseIcon, PlusIcon, SearchIcon } from "../Icons";
-import { useReading, type Status } from "../ReadingProvider";
+import { useReading, useRecommendations, type Status } from "../ReadingProvider";
 import { useDialogFocus } from "../useDialogFocus";
 
-const matchOf = Object.fromEntries(discoverPicks.map((p) => [p.slug, p.match]));
 const shelfLabel = Object.fromEntries(shelves.map((s) => [s.key, s.label]));
 
 // What each shelf's sheet says, which books it can take, and how adding works.
@@ -23,6 +22,8 @@ const SETUP: Record<ShelfKey, { title: string; hint: string; from: (ShelfKey | n
 // Search the catalogue and put books on a shelf.
 export function AddBooksSheet({ shelf, onClose }: { shelf: ShelfKey; onClose: () => void }) {
   const { shelfOf, setShelf, openLog } = useReading();
+  const { picks } = useRecommendations();
+  const matchOf = useMemo(() => Object.fromEntries(picks.map((p) => [p.slug, p.match])), [picks]);
   const setup = SETUP[shelf];
   const [query, setQuery] = useState("");
   // Remember what was added here so those rows can be undone instead of disappearing.
@@ -56,7 +57,7 @@ export function AddBooksSheet({ shelf, onClose }: { shelf: ShelfKey; onClose: ()
       .filter((b) => setup.from.includes(shelfOf(b.slug)) || added.includes(b.slug))
       .filter((b) => !q || b.title.toLowerCase().includes(q) || b.author.toLowerCase().includes(q))
       .sort((a, b) => Number(!!shelfOf(a.slug)) - Number(!!shelfOf(b.slug)) || (matchOf[b.slug] ?? 0) - (matchOf[a.slug] ?? 0));
-  }, [query, shelfOf, added, setup]);
+  }, [query, shelfOf, added, setup, matchOf]);
 
   const choose = (slug: string) => {
     if (setup.log) {

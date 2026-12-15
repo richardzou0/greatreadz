@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { CurrentlyReading } from "@/components/home/CurrentlyReading";
 import { FriendsFinished } from "@/components/home/FriendsFinished";
+import { AccountBadge } from "@/components/auth/AccountBadge";
 import { ChallengeCard, FriendsActivity, Greeting, PickedForYou } from "@/components/home/HomeWidgets";
 import { Eyebrow } from "@/components/ui";
 
@@ -16,7 +17,7 @@ export default function Home() {
           </h1>
         </div>
         <div className="flex items-center gap-2 lg:hidden">
-          <span className="flex h-11 w-11 items-center justify-center rounded-full bg-accent-soft text-[16px] font-semibold text-accent">R</span>
+          <AccountBadge variant="header" />
         </div>
       </header>
 
@@ -63,7 +64,8 @@ export default function Home() {
       </div>
 
       <p className="mt-10 text-center text-[11px] text-muted lg:hidden">
-        Unsolicited Goodreads redesign concept. Not monetized and not affiliated with Goodreads or Amazon. Covers and ratings from Open Library.
+        Unsolicited Goodreads redesign concept. Not monetized and not affiliated with Goodreads or Amazon. Test accounts store
+        only an email, shelves and a few usage events. Covers and ratings from Open Library.
       </p>
     </main>
   );

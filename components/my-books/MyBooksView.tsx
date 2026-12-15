@@ -346,13 +346,13 @@ function MyShelf({
 }
 
 function ShelfGrid({ shelf, view }: { shelf: ShelfKey; view: View }) {
-  const { onShelf } = useReading();
+  const { onShelf, mode } = useReading();
   const [adding, setAdding] = useState(false);
   const slugs = onShelf(shelf);
   const label = shelves.find((s) => s.key === shelf)?.label;
   const note = {
     reading: "Pick up where you left off",
-    want: "The rest of Red Rising, then all of A Song of Ice and Fire",
+    want: mode === "demo" ? "The rest of Red Rising, then all of A Song of Ice and Fire" : "Books you're saving for later",
     dnf: "No guilt. Life's too short.",
     read: "In the order you read them",
   }[shelf];
@@ -440,6 +440,25 @@ function StatsView({ onSeeRead }: { onSeeRead: () => void }) {
       ? [`${stats.novellas} novella${stats.novellas > 1 ? "s" : ""}`]
       : []),
   ];
+
+  // New readers: nothing to count yet
+  if (readSlugs.length === 0) {
+    return (
+      <div className="animate-fade-in mt-6 rounded-[20px] border border-dashed border-line p-6 lg:mt-8 lg:p-8">
+        <h2 className="font-serif text-[22px] font-medium lg:text-[26px]">Your 2026 in reading</h2>
+        <p className="mt-2 max-w-[460px] text-[14px] leading-relaxed text-muted lg:text-[15px]">
+          Log a book you&apos;ve finished and your stats show up here: books, pages, average rating, reading taste and
+          badges.
+        </p>
+        <button
+          onClick={onSeeRead}
+          className="mt-5 h-11 rounded-full bg-accent px-5 text-[14px] font-semibold text-on-accent transition-transform active:scale-[0.98]"
+        >
+          Log a finished book
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="animate-fade-in">
@@ -576,7 +595,7 @@ function StatsView({ onSeeRead }: { onSeeRead: () => void }) {
               <li key={f.name} className="flex items-center gap-4 text-[14px]">
                 <span className="w-3 font-semibold">{i + 1}</span>
                 <span className={`w-14 ${f.you ? "font-semibold" : ""}`}>
-                  {f.name}
+                  {f.you ? "You" : f.name}
                 </span>
                 <ProgressBar
                   value={(f.read / challenge.goal) * 100}

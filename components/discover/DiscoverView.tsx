@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
-import { books, booksByGenre, discoverPicks, genres, getBook, lovedCount, moods, paceOf, paces, topMood } from "@/lib/data";
+import { books, booksByGenre, genres, getBook, moods, paceOf, paces, topMood } from "@/lib/data";
 import { BookCover } from "../BookCover";
 import { ChevronRightIcon, FlagIcon, ListIcon, PeopleIcon, ScanIcon, SearchIcon } from "../Icons";
-import { useReading } from "../ReadingProvider";
+import { useReading, useRecommendations } from "../ReadingProvider";
+import { TrackRecommendation } from "../TrackRecommendation";
 import { ShelfReveal } from "../ShelfReveal";
 import { ScanSheet } from "./ScanSheet";
 import { ShelfBook } from "../ShelfBook";
@@ -29,12 +30,15 @@ export function DiscoverView() {
   const [scanning, setScanning] = useState(false);
   const [query, setQuery] = useState("");
 
+  const { picks: allPicks, lovedCount, personal } = useRecommendations();
+
   // Books with the mood at your pace. If none fit, show the mood at any pace.
   const { picks, anyPace } = useMemo(() => {
-    const withMood = discoverPicks.filter((p) => getBook(p.slug).moods.includes(mood));
+    const withMood = allPicks.filter((p) => getBook(p.slug).moods.includes(mood));
     const atPace = withMood.filter((p) => paceOf(getBook(p.slug)) === pace);
     return atPace.length ? { picks: atPace.slice(0, 6), anyPace: false } : { picks: withMood.slice(0, 6), anyPace: true };
-  }, [mood, pace]);
+  }, [allPicks, mood, pace]);
+  const fallbackNote = anyPace ? `Nothing ${pace.toLowerCase()}-paced fits, so here's any pace. ` : "";
 
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -128,12 +132,19 @@ export function DiscoverView() {
           {mood}, {anyPace ? "any pace" : `${pace.toLowerCase()}-paced`} picks
         </h2>
         <p className="mt-0.5 text-[12px] text-muted lg:text-[14px]">
-          <span className="lg:hidden">
-            {anyPace ? `Nothing ${pace.toLowerCase()}-paced fits, so here's any pace. ` : ""}Matched to books you rated 4+, not what&apos;s trending
-          </span>
-          <span className="hidden lg:inline">
-            {anyPace ? `Nothing ${pace.toLowerCase()}-paced fits, so here's any pace. ` : ""}Matched to the {lovedCount} books you rated 4 stars or higher, not to what&apos;s trending
-          </span>
+          {personal ? (
+            <>
+              <span className="lg:hidden">{fallbackNote}Matched to books you rated 4+, not what&apos;s trending</span>
+              <span className="hidden lg:inline">
+                {fallbackNote}Matched to the {lovedCount === 1 ? "book" : `${lovedCount} books`} you rated 4 stars or higher, not to
+                what&apos;s trending
+              </span>
+            </>
+          ) : (
+            <>
+              {fallbackNote}Best rated by Open Library readers. Rate a few books 4 stars or higher for picks matched to you.
+            </>
+          )}
         </p>
         {picks.length === 0 ? (
           <p className="mt-4 rounded-2xl border border-dashed border-line p-6 text-[14px] text-muted">
@@ -145,12 +156,12 @@ export function DiscoverView() {
             className="no-scrollbar -mx-5 mt-3 flex gap-3 overflow-x-auto px-5 lg:mx-0 lg:mt-4 lg:grid lg:max-w-[960px] lg:grid-cols-6 lg:gap-[18px] lg:overflow-visible lg:px-0"
           >
             {picks.map((p) => (
-              <li key={p.slug} data-shelf-item className="w-[80px] shrink-0 lg:w-auto">
+              <TrackRecommendation key={p.slug} slug={p.slug} source="discover" data-shelf-item className="w-[80px] shrink-0 lg:w-auto">
                 <ShelfBook slug={p.slug} size="sm" />
                 <p data-shelf-caption className="mt-2 text-[11px] font-semibold text-accent lg:mt-3 lg:text-[13px]">
-                  {p.match}% match
+                  {p.match !== null ? `${p.match}% match` : `★ ${getBook(p.slug).community?.avg.toFixed(1)} readers`}
                 </p>
-              </li>
+              </TrackRecommendation>
             ))}
           </ShelfReveal>
         )}

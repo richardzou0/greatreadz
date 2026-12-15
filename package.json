@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.1",
     "agentation": "^3.0.1",
     "next": "^16.4.5",
     "react": "19.2.9",

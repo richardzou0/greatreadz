@@ -405,21 +405,45 @@ const initial = summarise(
 export const { stats, favouriteAuthor, readingTaste, topMood, challenge, challengeFriends, challengeRank, achievement } = initial;
 
 // ——— Recommendations ———
-// Match % compares each book's moods with a taste profile built from the books
-// Rich rated 4 stars or higher (higher ratings count for more). Popularity is ignored.
-const loved = read.filter((b) => (b.myRating ?? 0) >= 4);
-export const lovedCount = loved.length;
+// Match % compares each book's moods with a taste profile built from the books someone
+// rated 4 stars or higher (higher ratings count for more). Popularity is ignored.
+// Until they've rated anything that high, picks fall back to what Open Library readers rate best.
 const overlap = (a: string[], b: string[]) => a.filter((m) => b.includes(m)).length / new Set([...a, ...b]).size;
-const profile = loved.reduce<Record<string, number>>((acc, b) => {
-  for (const m of b.moods) acc[m] = (acc[m] ?? 0) + ((b.myRating ?? 4) - 3);
-  return acc;
-}, {});
-const profileSize = Math.hypot(...Object.values(profile));
-const similarity = (b: Book) => sum(b.moods.map((m) => profile[m] ?? 0)) / (profileSize * Math.sqrt(b.moods.length));
-const candidates = list.filter((b) => !b.shelf);
-export const discoverPicks = candidates
-  .map((b) => ({ slug: b.slug, match: Math.min(99, Math.round(similarity(b) * 100)) }))
-  .sort((a, b) => b.match - a.match);
+
+export type Pick = { slug: string; match: number | null };
+
+export function recommend(readSlugs: string[], ratingOf: (slug: string) => number, isShelved: (slug: string) => boolean) {
+  const loved = readSlugs.map(getBook).filter((b) => b && ratingOf(b.slug) >= 4);
+  const candidates = list.filter((b) => !isShelved(b.slug));
+
+  if (!loved.length) {
+    const picks: Pick[] = candidates
+      .filter((b) => b.community)
+      .sort((a, b) => (b.community?.avg ?? 0) - (a.community?.avg ?? 0))
+      .map((b) => ({ slug: b.slug, match: null }));
+    return { picks, lovedCount: 0, personal: false };
+  }
+
+  const profile = loved.reduce<Record<string, number>>((acc, b) => {
+    for (const m of b.moods) acc[m] = (acc[m] ?? 0) + (ratingOf(b.slug) - 3);
+    return acc;
+  }, {});
+  const profileSize = Math.hypot(...Object.values(profile)) || 1;
+  const similarity = (b: Book) => sum(b.moods.map((m) => profile[m] ?? 0)) / (profileSize * Math.sqrt(b.moods.length));
+  const picks: Pick[] = candidates
+    .map((b) => ({ slug: b.slug, match: Math.min(99, Math.round(similarity(b) * 100)) }))
+    .sort((a, b) => (b.match ?? 0) - (a.match ?? 0));
+  return { picks, lovedCount: loved.length, personal: true };
+}
+
+// Rich's demo shelves, as guests see them
+const demo = recommend(
+  read.map((b) => b.slug),
+  (slug) => getBook(slug).myRating ?? 0,
+  (slug) => !!getBook(slug).shelf
+);
+export const discoverPicks = demo.picks;
+export const lovedCount = demo.lovedCount;
 export const topPick = getBook(discoverPicks[0].slug);
 
 /** Rough pace for the Discover filter, read from each book's tags. */

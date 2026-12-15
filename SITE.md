@@ -18,12 +18,22 @@ This is a portfolio piece, built from the design files in `public/` (5 screens �
 - **Placeholders to change:** the default 2026 reading goal (12, `CHALLENGE_GOAL` in `lib/data.ts`; visitors can change theirs with "Edit goal"), and the assumption that all 13 finished books were read in 2026.
 - **Sample:** friends (Maya, Jonah, Priya, Sam, Lena), their ratings, reviews, Community updates, replies and book clubs, challenge numbers, and the "Verified readers" one-star burst, which is a demo of the idea.
 
+## Test accounts (friends test)
+- **Guests** still see Rich's demo shelves; nothing about the portfolio view changed. A "Start your own shelf" button in the sidebar (and "Sign up" on the phone Home screen) leads to the sign-up page.
+- **Testers** sign up at `/login` with email + password and get their own empty shelves, saved to their account in Supabase (project **greatreadz**). Only an email is collected. Their greeting has no name, and stats, picks and Community notes are worked out from their own shelves.
+- **Usage events** (`events` table): `signed_up`, `book_added` (with the tester's book count), `first_book_added`, `third_book_added`, `recommendation_clicked` (Home pick, Discover picks, book page "also loved") and `session_start` (once per day). Milestones are recorded by the database, so they can't fire twice. Testers can't read any events.
+- **Results**: `/admin/results` (only for richard@designsbyrich.com) shows each step as "x of n", per tester and in total, plus the funnel and the biggest drop-off. Rich's own account isn't counted.
+- **Database setup** lives in `supabase/migrations/0001_init.sql` (already applied to the greatreadz project).
+- **Settings needed** (see `.env.example`): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` (server only), optional `NEXT_PUBLIC_ADMIN_EMAIL`. Without them the site runs as the demo only.
+
 ## Pages
 - **Home** (`/`) — greeting, Morning Star with its progress bar plus a smaller "also reading" row for Empire of the Vampire, friends' recently finished books (a sideways-scrolling shelf), one pick for your taste (The Long Walk), the reading challenge and three friend updates with a Cheer button.
 - **Book page** (`/book/the-long-walk`, `/book/golden-son` and every other book) — big cover, a shelf button, "Rate or log it", where to get it, your rating if you've read it, real Open Library star breakdown with a **Verified readers** switch, a summary worked out from those ratings, friends' reviews (sample, only on a couple of books) and similar books you haven't read.
 - **Community** (`/community`) — friends' activity feed (filter by friend, Cheer, reply), your friends, book clubs to join, and the challenge leaderboard. Sample social content; the books are real.
 - **Discover** (`/discover`) — one search box (try typing "Austen"), mood buttons and a pace switch that change the picks, genres and community cards.
 - **My shelf** (`/my-books`) — tabs: **All** (opens first: every shelf as its own scrolling row on a shelf ledge, with "See all"), then **Reading**, **Want to read**, **Read** (covers with your ratings) and **Didn't finish** as full shelves with an add button at the end, then **Stats** (your numbers, pages per book, reading taste, the friends challenge and the Different Seasons achievement). A **Covers / Spines** toggle switches any of the shelf tabs to a bookcase view with books shown spine-out.
+- **Sign up / sign in** (`/login`) — one screen with Create account and Sign in tabs; email + password, phone-first.
+- **Test results** (`/admin/results`) — private results of the friends test.
 - **Log and rate** — not a separate page: it pops up when you press **Update progress**, **Mark as finished**, **Rate or log it** or **Log**. On phones it slides up from the bottom; on bigger screens it's a centred card.
 
 ## Components
@@ -36,7 +46,9 @@ This is a portfolio piece, built from the design files in `public/` (5 screens �
 - **Shelf book** (`components/ShelfBook.tsx`) — a cover with a spine attached, used in those rows. Spine colours live in `lib/spines.ts` (sampled from the covers); thickness comes from the page count.
 - **Add books sheet** (`components/my-books/AddBooksSheet.tsx`) — opened from the add button on any shelf; search the catalogue, then add straight away (Want to read) or log the page or rating (the other shelves).
 - **Log sheet** (`components/LogSheet.tsx`) — status, ±10 pages, half-star taps, quarter-star slider, a note that auto-saves as a draft.
-- **Reading memory** (`components/ReadingProvider.tsx`) — remembers your progress, rating and shelves in your browser so the pages stay in sync.
+- **Reading memory** (`components/ReadingProvider.tsx`) — keeps progress, ratings and shelves in sync: in the browser for guests, in Supabase for signed-in testers.
+- **Accounts** (`components/AuthProvider.tsx`, `lib/supabase.ts`) — email + password sign-in, set up like Trainer Quest; also logs `session_start` once a day.
+- **Events** (`lib/events.ts`, `components/TrackRecommendation.tsx`) — the two events the app logs itself; the rest come from the database.
 - **Light/dark switch** (`components/ThemeToggle.tsx`) — follows the device by default, remembers your choice once you press it.
 
 ## Interactions worth showing in the case study
@@ -48,6 +60,7 @@ This is a portfolio piece, built from the design files in `public/` (5 screens �
 - Everything respects "reduce motion" on the device.
 
 ## Recent Changes
+- 2026-12-15: Added test accounts for a small friends test: email + password sign-up and sign-in (`/login`), each tester's shelves and goal saved to their account, usage events, and a private `/admin/results` page. Guests still see Rich's demo. Disclaimers now mention that test accounts store only an email, shelves and a few usage events.
 - 2026-11-25: QA fixes for the portfolio version.
   - New Greatreadz favicon (three book spines on green) replaces the Vercel triangle; there's an iPhone home-screen icon too.
   - "Listen on Audible" is now "Listen on Baudible". The Get it buttons work: Borrow opens the book on Open Library (free, non-profit); Yamazon and Baudible explain they're made up and that the site isn't monetized.

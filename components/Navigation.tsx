@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BooksIcon, CompassIcon, HomeIcon, PeopleIcon } from "./Icons";
+import { AccountActions, AccountBadge } from "./auth/AccountBadge";
 import { ThemeToggle } from "./ThemeToggle";
 
 const NAV = [
@@ -48,19 +49,18 @@ export function Sidebar() {
 
       <div className="mt-auto">
         <p className="mb-5 px-2.5 text-[11px] leading-relaxed text-muted">
-          Unsolicited Goodreads redesign concept. Not monetized and not affiliated with Goodreads or Amazon. Covers and ratings from{" "}
+          Unsolicited Goodreads redesign concept. Not monetized and not affiliated with Goodreads or Amazon. Test accounts
+          store only an email, shelves and a few usage events. Covers and ratings from{" "}
           <a href="https://openlibrary.org" className="underline underline-offset-2 hover:text-ink">
             Open Library
           </a>
           .
         </p>
-        <div className="flex items-center justify-between px-2.5">
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-accent-soft text-[16px] font-semibold text-accent">R</span>
-            <span className="text-[14px] font-semibold">Rich</span>
-          </div>
-          <ThemeToggle />
+        <div className="flex items-center justify-between gap-2 px-2.5">
+          <AccountBadge variant="sidebar" />
+          <ThemeToggle className="shrink-0" />
         </div>
+        <AccountActions />
       </div>
     </aside>
   );

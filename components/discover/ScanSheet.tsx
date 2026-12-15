@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { discoverPicks, getBook } from "@/lib/data";
+import { getBook } from "@/lib/data";
 import { BookCover } from "../BookCover";
 import { CheckIcon, ScanIcon } from "../Icons";
-import { useReading } from "../ReadingProvider";
+import { useReading, useRecommendations } from "../ReadingProvider";
 import { Sheet } from "../Sheet";
 
 /**
@@ -14,14 +14,15 @@ import { Sheet } from "../Sheet";
  */
 export function ScanSheet({ onClose }: { onClose: () => void }) {
   const { shelfOf, setShelf } = useReading();
+  const { picks } = useRecommendations();
   const [found, setFound] = useState<string | null>(null);
   const [scanning, setScanning] = useState(false);
 
   const demoScan = () => {
     setScanning(true);
     setTimeout(() => {
-      const pool = discoverPicks.slice(0, 5);
-      setFound(pool[Math.floor(Math.random() * pool.length)].slug);
+      const pool = picks.slice(0, 5);
+      setFound(pool.length ? pool[Math.floor(Math.random() * pool.length)].slug : null);
       setScanning(false);
     }, 900);
   };

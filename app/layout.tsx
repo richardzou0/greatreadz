@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter, Newsreader } from "next/font/google";
 import "./globals.css";
 import { AgentationProvider } from "@/components/AgentationProvider";
+import { AuthProvider } from "@/components/AuthProvider";
 import { BottomNav, Sidebar } from "@/components/Navigation";
 import { ReadingProvider } from "@/components/ReadingProvider";
 
@@ -36,15 +37,21 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${newsreader.variable} ${inter.variable}`} suppressHydrationWarning>
+    <html
+      lang="en"
+      className={`${newsreader.variable} ${inter.variable}`}
+      suppressHydrationWarning
+    >
       <body className="font-sans antialiased">
-        <ReadingProvider>
-          <div className="flex min-h-dvh">
-            <Sidebar />
-            <div className="min-w-0 flex-1 pb-[84px] lg:pb-0">{children}</div>
-          </div>
-          <BottomNav />
-        </ReadingProvider>
+        <AuthProvider>
+          <ReadingProvider>
+            <div className="flex min-h-dvh">
+              <Sidebar />
+              <div className="min-w-0 flex-1 pb-[84px] lg:pb-0">{children}</div>
+            </div>
+            <BottomNav />
+          </ReadingProvider>
+        </AuthProvider>
         <AgentationProvider />
       </body>
     </html>
