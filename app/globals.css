@@ -108,6 +108,11 @@ button:disabled {
   }
 }
 
+/* Always leave room for the scrollbar, so pages (and tabs) that don't scroll aren't wider */
+html {
+  scrollbar-gutter: stable;
+}
+
 body {
   background: var(--bg);
   color: var(--ink);

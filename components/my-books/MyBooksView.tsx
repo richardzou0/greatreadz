@@ -308,7 +308,7 @@ function MyShelf({
         if (view === "spines") {
           return (
             <section key={s.key}>
-              <div className="mb-4 flex min-h-9 items-center justify-between gap-4">
+              <div className="mb-3 flex min-h-9 items-center justify-between gap-4 lg:mb-4">
                 {heading}
                 {slugs.length > 0 && (
                   <button
@@ -382,18 +382,19 @@ function ShelfGrid({ shelf, view }: { shelf: ShelfKey; view: View }) {
 
   return (
     <section className="mt-6 lg:mt-8">
-      <h2 className="font-serif text-[22px] font-medium lg:text-[26px]">
-        {label}
-      </h2>
+      {/* Same header row as the All tab, so switching tabs doesn't shift the books */}
+      <div className="mb-3 flex min-h-9 items-center lg:mb-4">
+        <h2 className="font-serif text-[22px] font-medium lg:text-[24px]">{label}</h2>
+      </div>
       {slugs.length === 0 && (
-        <p className="mt-1 text-[13px] text-muted">
+        <p className="mb-4 text-[13px] text-muted">
           {shelf === "dnf"
             ? "You've finished everything you started. Impressive."
             : "Nothing here yet."}
         </p>
       )}
       {view === "spines" ? (
-        <div className="mt-5">
+        <div>
           <Bookcase
             slugs={slugs}
             shelf={shelf}
@@ -404,7 +405,7 @@ function ShelfGrid({ shelf, view }: { shelf: ShelfKey; view: View }) {
       ) : (
         <ShelfReveal
           replayKey={`shelf-${shelf}`}
-          className="mt-4 grid grid-cols-3 gap-3.5 sm:grid-cols-4 lg:grid-cols-6 lg:gap-[18px]"
+          className="grid grid-cols-3 gap-3.5 sm:grid-cols-4 lg:grid-cols-6 lg:gap-[18px]"
         >
           {slugs.map((slug) => (
             <li key={slug} data-shelf-item>
