@@ -17,6 +17,7 @@ export function SpineFace({
   authorSize,
   className = "",
   style,
+  ...rest
 }: {
   slug: string;
   /** CSS font sizes, so the text can scale with the spine */
@@ -24,12 +25,13 @@ export function SpineFace({
   authorSize: string;
   className?: string;
   style?: React.CSSProperties;
-}) {
+} & Omit<React.HTMLAttributes<HTMLDivElement>, "style" | "className">) {
   const book = getBook(slug);
   const colours = spineColoursFor(slug);
   return (
     <div
       aria-hidden
+      {...rest}
       className={`flex flex-col items-center justify-between overflow-hidden ${className}`}
       style={{
         backgroundColor: colours.bg,

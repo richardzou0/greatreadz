@@ -2,6 +2,7 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useRef, useState, useSyncExternalStore } from "react";
+import { flushSync } from "react-dom";
 import { ScrollShelf } from "../ScrollShelf";
 import { ShelfReveal } from "../ShelfReveal";
 import { ShareButton } from "../ShareButton";
@@ -22,7 +23,7 @@ import {
 import { ProgressBar } from "../ProgressBar";
 import { useReading, useSummary } from "../ReadingProvider";
 import { ThemeToggle } from "../ThemeToggle";
-import { foldShelves, replayShelves } from "../useShelfReveal";
+import { clearGlide, foldShelves, glideSpines, measureSpines, replayShelves } from "../useShelfReveal";
 import { Eyebrow, PageTitle } from "../ui";
 
 const ordinal = (n: number) =>
@@ -121,13 +122,23 @@ export function MyBooksView() {
   const [view, setStoredView] = useShelfView();
   const mainRef = useRef<HTMLElement>(null);
   const switching = useRef(false);
-  // Switching views plays the shelf animation: covers fold into spines, or spines fan out into covers
+  // Switching views plays the shelf animation: covers fold into spines that glide onto the bookcase,
+  // or bookcase spines glide onto the shelf and fan out into covers. Each swap happens in one step
+  // (flushSync) so the browser never paints the new view before the glide starts.
   const setView = async (next: View) => {
     if (next === view || switching.current) return;
     switching.current = true;
-    if (next === "spines") await foldShelves(mainRef.current);
-    else replayShelves();
-    setStoredView(next);
+    const root = mainRef.current;
+    if (next === "spines") {
+      await foldShelves(root);
+      const folded = measureSpines(root, "[data-spine-face]");
+      flushSync(() => setStoredView("spines"));
+      glideSpines(root, "[data-bookcase-spine]", folded);
+    } else {
+      replayShelves(measureSpines(root, "[data-bookcase-spine]"));
+      flushSync(() => setStoredView("covers"));
+      clearGlide();
+    }
     switching.current = false;
   };
   const showToggle = tab !== "stats";
@@ -291,7 +302,7 @@ function MyShelf({
         );
         if (view === "spines") {
           return (
-            <section key={s.key} className="animate-fade-in">
+            <section key={s.key}>
               <div className="mb-4 flex min-h-9 items-center justify-between gap-4">
                 {heading}
                 {slugs.length > 0 && (
@@ -385,7 +396,7 @@ function ShelfGrid({ shelf, view }: { shelf: ShelfKey; view: View }) {
         </p>
       )}
       {view === "spines" ? (
-        <div className="animate-fade-in mt-5">
+        <div className="mt-5">
           <Bookcase
             slugs={slugs}
             shelf={shelf}

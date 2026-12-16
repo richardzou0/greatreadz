@@ -76,9 +76,30 @@ export function useShelfReveal(ref: RefObject<HTMLElement | null>, key: string) 
             ],
             { duration, fill: "backwards" }
           ),
-          // Fade on the outer item: fading the 3D book itself would flatten it
-          el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: APPEAR, fill: "backwards" })
         );
+
+        // Coming from the bookcase: glide the spine from its bookcase spot onto the packed shelf.
+        // Otherwise fade in (on the outer item: fading the 3D book itself would flatten it).
+        const slug = book.dataset.slug;
+        const was = slug ? glideFrom?.get(slug) : undefined;
+        const spine = book.querySelector<HTMLElement>("[data-spine-face]");
+        if (was && spine) {
+          const packed = spine.getBoundingClientRect(); // already sideways: the reveal's first frame
+          const box = el.getBoundingClientRect();
+          const origin = `${packed.left - box.left}px ${packed.top - box.top}px`;
+          running.push(
+            el.animate(
+              [
+                { transformOrigin: origin, transform: flip(was, packed) },
+                { transformOrigin: origin, transform: "none", offset: (APPEAR + HOLD) / duration },
+                { transformOrigin: origin, transform: "none" },
+              ],
+              { duration, easing: EASE, fill: "backwards" }
+            )
+          );
+        } else {
+          running.push(el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: APPEAR, fill: "backwards" }));
+        }
 
         const caption = el.querySelector<HTMLElement>("[data-shelf-caption]");
         if (caption) {
@@ -113,10 +134,54 @@ export function useShelfReveal(ref: RefObject<HTMLElement | null>, key: string) 
   }, [key]);
 }
 
-/** Let every list play the reveal again (used when switching from Spines back to Covers). */
-export function replayShelves() {
+// Where each book's spine sat in the bookcase, so the reveal can start from there (see replayShelves)
+let glideFrom: Map<string, DOMRect> | null = null;
+
+/**
+ * Let every list play the reveal again (switching from Spines back to Covers).
+ * With `from`, each spine first glides from its bookcase spot onto the packed shelf, instead of fading in.
+ */
+export function replayShelves(from?: Map<string, DOMRect>) {
   played.clear();
+  glideFrom = from ?? null;
 }
+
+/** Done switching: later reveals fade in as usual. */
+export function clearGlide() {
+  glideFrom = null;
+}
+
+/** Where each book's visible spine is on screen right now, by slug. */
+export function measureSpines(root: HTMLElement | null, selector: string) {
+  const rects = new Map<string, DOMRect>();
+  root?.querySelectorAll<HTMLElement>(selector).forEach((el) => {
+    const slug = el.closest<HTMLElement>("[data-slug]")?.dataset.slug;
+    if (slug) rects.set(slug, el.getBoundingClientRect());
+  });
+  return rects;
+}
+
+/**
+ * Glide each element from where its book's spine was (`from`) to where it is now.
+ * Anything without a match (the add button, books that were scrolled out of sight) fades in.
+ */
+export function glideSpines(root: HTMLElement | null, selector: string, from: Map<string, DOMRect>) {
+  root?.querySelectorAll<HTMLElement>(selector).forEach((el) => {
+    const was = el.dataset.slug ? from.get(el.dataset.slug) : undefined;
+    if (!was) {
+      el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, delay: 200, easing: "ease-out", fill: "backwards" });
+      return;
+    }
+    el.animate([{ transformOrigin: "0 0", transform: flip(was, el.getBoundingClientRect()) }, { transformOrigin: "0 0", transform: "none" }], {
+      duration: 460,
+      easing: EASE,
+    });
+  });
+}
+
+/** The transform that makes a box at `to` look like it's at `from` (scaled from its top-left corner). */
+const flip = (from: DOMRect, to: DOMRect) =>
+  `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width}, ${from.height / to.height})`;
 
 const FOLD = 480; // each book swings shut and slides back onto the packed shelf
 const MAX_FOLD_STAGGER_TOTAL = 300;

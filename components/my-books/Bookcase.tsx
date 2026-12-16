@@ -50,6 +50,8 @@ export function Bookcase({ slugs, shelf, onAdd, addLabel }: { slugs: string[]; s
           <li key={slug} className="flex shrink-0 items-end" style={{ height: "var(--slot)" }}>
             <Link
               href={`/book/${slug}`}
+              data-bookcase-spine
+              data-slug={slug}
               aria-label={`${book.title} by ${book.author}`}
               title={`${book.title} · ${book.author}`}
               className="group relative block rounded-[3px] outline-offset-2 transition-transform duration-200 ease-out hover:-translate-y-2 focus-visible:-translate-y-2"
@@ -81,6 +83,7 @@ export function Bookcase({ slugs, shelf, onAdd, addLabel }: { slugs: string[]; s
       <li className="flex shrink-0 items-end pl-2" style={{ height: "var(--slot)" }}>
         <button
           onClick={onAdd}
+          data-bookcase-spine
           aria-label={addLabel}
           title={addLabel}
           className="flex w-9 flex-col items-center justify-center gap-2 rounded-[3px] border-2 border-dashed border-line text-muted transition-colors hover:border-accent hover:bg-accent-soft hover:text-accent"

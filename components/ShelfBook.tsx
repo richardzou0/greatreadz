@@ -16,10 +16,11 @@ export function ShelfBook({ slug, ...cover }: React.ComponentProps<typeof BookCo
   const ratio = spineRatio(book.pages);
 
   return (
-    <div data-shelf-cover data-spine={ratio} className="@container relative [transform-style:preserve-3d]">
+    <div data-shelf-cover data-spine={ratio} data-slug={slug} className="@container relative [transform-style:preserve-3d]">
       <BookCover slug={slug} {...cover} />
       <SpineFace
         slug={slug}
+        data-spine-face
         className="pointer-events-none absolute inset-y-0 right-full rounded-l-[3px] py-[7cqw] [backface-visibility:hidden]"
         titleSize={`calc(${ratio} * 46cqw)`}
         authorSize={`calc(${Math.max(ratio, 0.1)} * 26cqw)`}
