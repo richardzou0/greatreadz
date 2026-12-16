@@ -63,6 +63,7 @@ This is a portfolio piece, built from the design files in `public/` (5 screens �
 - Everything respects "reduce motion" on the device.
 
 ## Recent Changes
+- 2026-12-16: Removed the extra green box that appeared inside the search field when typing. The rounded field still turns green to show it's selected. Buttons and links keep their green keyboard-focus ring.
 - 2026-12-16: The sign-in page (`/login`) no longer shows the "Rich" badge or the sign-up buttons in the sidebar's bottom corner, since the page itself is the way in. The light/dark switch stays.
 - 2026-12-15: Added smart search for any book. One search on every page (sidebar field on desktop, a Search tab on phones, ⌘K or "/"), forgiving of typos, with "Showing results for …". Books come from Open Library, get their own pages, and can be shelved, rated and logged; they're saved with your shelves. The shelf "add a book" sheets search every book too. Discover's separate search box was removed and Scan moved into the search panel.
 - 2026-12-15: Added test accounts for a small friends test: email + password sign-up and sign-in (`/login`), each tester's shelves and goal saved to their account, usage events, and a private `/admin/results` page. Guests still see Rich's demo. Disclaimers now mention that test accounts store only an email, shelves and a few usage events.

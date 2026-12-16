@@ -31,7 +31,7 @@ export function GoalSheet({ onClose }: { onClose: () => void }) {
             value={draft}
             onChange={(e) => setDraft(clamp(Number(e.target.value)))}
             aria-label="Books to read this year"
-            className="w-28 bg-transparent text-center font-serif text-[56px] font-medium leading-none tabular-nums focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+            className="w-28 bg-transparent text-center font-serif text-[56px] font-medium leading-none tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
           />
           <span className="mt-1 block text-[13px] text-muted">books this year</span>
         </label>
