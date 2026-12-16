@@ -15,6 +15,8 @@ import { cache } from "react";
 import { RegisterBook } from "@/components/book/RegisterBook";
 import { catalogue, followReviews, getBook, similarTo } from "@/lib/data";
 import { getOpenLibraryBook, isExternal, toBook } from "@/lib/openlibrary";
+import { seriesOf } from "@/lib/series";
+import { ChevronRightIcon } from "@/components/Icons";
 
 // Built-in books are pre-built; any other book (slug "ol-…") is fetched from Open Library on first visit.
 export function generateStaticParams() {
@@ -46,6 +48,18 @@ export default async function BookPage({ params }: { params: Promise<{ slug: str
   const c = book.community;
   const lovedPct = c ? c.bars[0] + c.bars[1] : 0;
   const similar = similarTo(book, 6);
+  const inSeries = seriesOf(book);
+  // "Book 3 of 6 in Red Rising ›", linking to the whole series
+  const seriesLink = inSeries && (
+    <Link
+      href={`/series/${inSeries.series.slug}`}
+      className="group inline-flex items-center gap-1 font-semibold text-accent hover:underline"
+    >
+      {inSeries.series.kind === "collection" ? "Story" : "Book"} {inSeries.number} of {inSeries.series.books.length} in{" "}
+      {inSeries.series.name}
+      <ChevronRightIcon size={14} className="transition-transform group-hover:translate-x-0.5" />
+    </Link>
+  );
 
   return (
     <main className="relative">
@@ -80,7 +94,9 @@ export default async function BookPage({ params }: { params: Promise<{ slug: str
                   {book.author}
                   {book.year ? ` · ${book.year}` : ""}
                 </p>
-                <p className="mt-1 text-[13px] leading-snug text-muted">{book.series ?? book.moods.slice(0, 3).join(" · ")}</p>
+                <p className="mt-1 text-[13px] leading-snug text-muted">
+                  {seriesLink ?? book.series ?? book.moods.slice(0, 3).join(" · ")}
+                </p>
                 <MyRating slug={slug} variant="phone" />
               </div>
             </div>
@@ -104,8 +120,9 @@ export default async function BookPage({ params }: { params: Promise<{ slug: str
               <p className="mt-5 text-[17px] text-muted">
                 {book.author}
                 {book.year ? ` · ${book.year}` : ""}
-                {book.series && ` · ${book.series}`}
+                {!inSeries && book.series && ` · ${book.series}`}
               </p>
+              {seriesLink && <p className="mt-2 text-[15px]">{seriesLink}</p>}
               <MyRating
                 slug={slug}
                 variant="desktop"

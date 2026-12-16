@@ -31,6 +31,7 @@ This is a portfolio piece, built from the design files in `public/` (5 screens �
 - **Book page** (`/book/the-long-walk`, `/book/golden-son` and every other book, including any book found through search, e.g. `/book/ol-OL24243445W`) — big cover, a shelf button, "Rate or log it", where to get it, your rating if you've read it, real Open Library star breakdown with a **Verified readers** switch, a summary worked out from those ratings, friends' reviews (sample, only on a couple of books) and similar books you haven't read.
 - **Community** (`/community`) — friends' activity feed (filter by friend, Cheer, reply), your friends, book clubs to join, and the challenge leaderboard. Sample social content; the books are real.
 - **Discover** (`/discover`) — mood buttons and a pace switch that change the picks, genres and community cards. (Search now lives in one place for the whole site; see **Search** below.)
+- **Series** (`/series/red-rising`, `/series/mistborn`, and 9 more) — a whole series (or collection, like Different Seasons) in reading order: numbered books with covers, a progress bar ("You've read 3 of 6"), a **+** on each book for Want to read, and **Want the rest** to add every unshelved book at once. Reached from the "Book 2 of 6 in Red Rising ›" link on any book page in a series, including books found through search.
 - **My shelf** (`/my-books`) — tabs: **All** (opens first: every shelf as its own scrolling row on a shelf ledge, with "See all"), then **Reading**, **Want to read**, **Read** (covers with your ratings) and **Didn't finish** as full shelves with an add button at the end, then **Stats** (your numbers, pages per book, reading taste, the friends challenge and the Different Seasons achievement). A **Covers / Spines** toggle switches any of the shelf tabs to a bookcase view with books shown spine-out.
 - **Sign up / sign in** (`/login`) — one screen with Create account and Sign in tabs; email + password, phone-first.
 - **Test results** (`/admin/results`) — private results of the friends test.
@@ -63,6 +64,7 @@ This is a portfolio piece, built from the design files in `public/` (5 screens �
 - Everything respects "reduce motion" on the device.
 
 ## Recent Changes
+- 2026-12-16: Added series pages. Any book in a series shows "Book 2 of 6 in Red Rising ›" on its page, which opens the whole series in order with your progress, cover for each book, and a one-tap "Want the rest". 11 series and collections are set up (Red Rising, A Song of Ice and Fire, Different Seasons, Mistborn, Dune and more); books not in the catalogue come from Open Library.
 - 2026-12-16: Removed the extra green box that appeared inside the search field when typing. The rounded field still turns green to show it's selected. Buttons and links keep their green keyboard-focus ring.
 - 2026-12-16: The sign-in page (`/login`) no longer shows the "Rich" badge or the sign-up buttons in the sidebar's bottom corner, since the page itself is the way in. The light/dark switch stays.
 - 2026-12-15: Added smart search for any book. One search on every page (sidebar field on desktop, a Search tab on phones, ⌘K or "/"), forgiving of typos, with "Showing results for …". Books come from Open Library, get their own pages, and can be shelved, rated and logged; they're saved with your shelves. The shelf "add a book" sheets search every book too. Discover's separate search box was removed and Scan moved into the search panel.
@@ -98,6 +100,7 @@ This is a portfolio piece, built from the design files in `public/` (5 screens �
 - 2026-11-18: Built all five screens from the design files, for phones and desktops, in light and dark mode. Added the working log-and-rate flow.
 
 ## How to Customize
+- **To add or change a series:** edit `lib/series.ts`. List the books in reading order; books already on Greatreadz use their short name (slug), and any other book only needs its title — it's found on Open Library automatically.
 - **Change colours:** edit the values at the top of `app/globals.css` (light first, then dark).
 - **Change Community content:** edit `lib/social.ts` (friends, updates, replies and clubs).
 - **Change books or ratings:** edit `lib/data.ts`. Each book has a `shelf` ("reading", "want", "read" or "dnf"), a `myRating` and, for books in progress, a `page`. The stats update by themselves.

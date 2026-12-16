@@ -207,3 +207,13 @@ export function toBook(e: ExternalBook): Book {
     external: true,
   };
 }
+
+/** One specific book, by its exact title and author (used to fill in series). Cached for a day. */
+export async function findOpenLibraryBook(title: string, author: string): Promise<ExternalBook | null> {
+  const docs = await query({ title, author });
+  const best = docs
+    .filter((d) => d.title && !/^untitled\b/i.test(d.title))
+    .map((d) => ({ d, s: matchScore(title, d.title!) + (d.edition_count ?? 0) / 10000 }))
+    .sort((a, b) => b.s - a.s)[0];
+  return best && best.s >= 0.75 ? toExternal(best.d) : null;
+}
