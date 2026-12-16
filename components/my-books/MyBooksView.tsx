@@ -30,6 +30,11 @@ const ordinal = (n: number) =>
   `${n}${["th", "st", "nd", "rd"][n % 10 > 3 || [11, 12, 13].includes(n % 100) ? 0 : n % 10]}`;
 
 type Tab = ShelfKey | "stats" | "all";
+
+// Books on the All tab match the single-shelf grid: 3 across on phones, 4 on tablets, 6 on desktop,
+// with the same gaps, sized from the shelf's width. The ledge sits at the cover's base (1.5 × width).
+const ALL_ITEM =
+  "shrink-0 snap-start w-[calc((100cqw_-_28px)/3)] sm:w-[calc((100cqw_-_42px)/4)] lg:w-[calc((100cqw_-_90px)/6)]";
 type View = "covers" | "spines";
 
 const VIEW_KEY = "gr-shelf-view";
@@ -327,7 +332,8 @@ function MyShelf({
         return (
           <ScrollShelf
             key={s.key}
-            ledgeTop="top-[160px] lg:top-[189px]"
+            ledgeTop="top-[calc((100cqw_-_28px)/2)] sm:top-[calc((100cqw_-_42px)*3/8)] lg:top-[calc((100cqw_-_90px)/4)]"
+            listClassName="flex gap-3.5 lg:gap-[18px]"
             replayKey={`all-${s.key}`}
             heading={heading}
             action={
@@ -346,7 +352,7 @@ function MyShelf({
               <li
                 key={slug}
                 data-shelf-item
-                className="w-[107px] shrink-0 snap-start lg:w-[126px]"
+                className={ALL_ITEM}
               >
                 <ShelfBook slug={slug} size="sm" />
                 <BookCaption slug={slug} shelf={s.key} />
@@ -354,7 +360,7 @@ function MyShelf({
             ))}
             <li
               data-shelf-item
-              className="w-[107px] shrink-0 snap-start lg:w-[126px]"
+              className={ALL_ITEM}
             >
               <AddTile shelf={s.key} onClick={() => setAdding(s.key)} />
             </li>

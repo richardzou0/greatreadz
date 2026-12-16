@@ -65,6 +65,7 @@ This is a portfolio piece, built from the design files in `public/` (5 screens Ã
 - Everything respects "reduce motion" on the device.
 
 ## Recent Changes
+- 2026-12-16: Books on My shelf's **All** tab are now the same size as on the other tabs (3 across on phones, 4 on tablets, 6 on desktop), and the shelf ledge moves with them.
 - 2026-12-16: Switching between **Covers** and **Spines** on My shelf now animates both ways. To Spines: the covers swing shut and slide left into a packed row of spines, then each spine glides into its place on the bookcase (no jump in size or position). To Covers: each bookcase spine glides onto the packed shelf, then the spine-to-cover fan-out plays (every time, not just once per visit). People who've asked their device for less motion get an instant switch.
 - 2026-12-16: Trimmed copy that over-explained. "Recommend a book" on Discover is now just a button; the search panel no longer explains what search does; quiz answers are plain labels without hints; the search and chapter pickers lost their extra notes. Rule of thumb for this site: a clear button or label is enough.
 - 2026-12-16: Added the **Recommend a book** quiz under Discover: a branching multiple-choice questionnaire (genre first, then genre-specific questions like magic system or Earth vs space, then pace, difficulty, darkness, heartbreak, twists and length) that picks up to 5 books you haven't read. Opening a quiz pick counts as a recommendation click on the test results page.

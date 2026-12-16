@@ -15,6 +15,7 @@ export function ScrollShelf({
   replayKey,
   ledgeTop,
   className = "",
+  listClassName = "flex gap-3.5 lg:gap-5",
   children,
 }: {
   /** Left side of the header row (usually an Eyebrow or a title) */
@@ -28,6 +29,8 @@ export function ScrollShelf({
    */
   ledgeTop?: string;
   className?: string;
+  /** Classes for the row of books (spacing) */
+  listClassName?: string;
   children: React.ReactNode;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
@@ -71,7 +74,8 @@ export function ScrollShelf({
           )}
         </div>
       </div>
-      <div className="relative">
+      {/* A size container, so rows can size books as a share of the shelf's width (cqw) */}
+      <div className="relative @container">
         {/* The shelf ledge, drawn behind the books so it shows right at the base of the covers */}
         {ledgeTop && (
           <div
@@ -89,7 +93,7 @@ export function ScrollShelf({
             })`,
           }}
         >
-          <ShelfReveal replayKey={replayKey} className="flex gap-3.5 lg:gap-5">
+          <ShelfReveal replayKey={replayKey} className={listClassName}>
             {children}
           </ShelfReveal>
         </div>
