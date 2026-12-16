@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { getBook } from "@/lib/data";
+import { getBook, type Book } from "@/lib/data";
+import type { Chapters } from "@/lib/openlibrary";
 import { BookCover } from "./BookCover";
-import { CheckIcon, CloseIcon, StarFill } from "./Icons";
+import { CheckIcon, ChevronDownIcon, CloseIcon, StarFill } from "./Icons";
 import { ProgressBar } from "./ProgressBar";
 import { useDialogFocus } from "./useDialogFocus";
 import type { Log, Status } from "./ReadingProvider";
@@ -44,6 +45,8 @@ export function LogSheet({
   const [note, setNote] = useState(() => initial.note || readDraft(slug));
   const [draftSaved, setDraftSaved] = useState(false);
   const [popped, setPopped] = useState<number | null>(null);
+  // What's in the page box while typing (it can be empty mid-edit)
+  const [pageDraft, setPageDraft] = useState<string | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
 
   const pages = book?.pages ?? 1;
@@ -101,7 +104,14 @@ export function LogSheet({
 
   const nudge = (d: number) => {
     if (status === "finished") setStatus("reading");
+    setPageDraft(null);
     setPage((p) => Math.max(0, Math.min(pages, (status === "finished" ? pages : p) + d)));
+  };
+
+  // Typing a page, or picking a chapter, moves a finished book back to Reading
+  const goTo = (p: number) => {
+    if (status === "finished" && p < pages) setStatus("reading");
+    setPage(Math.max(0, Math.min(pages, p)));
   };
 
   return (
@@ -171,15 +181,38 @@ export function LogSheet({
             </p>
             <div className="mt-2 flex items-center justify-between">
               <StepButton label="−10" onClick={() => nudge(-10)} />
-              <div className="text-center">
-                <p className="font-serif text-[48px] font-medium leading-none tabular-nums lg:text-[56px]">{shownPage}</p>
-                <p className="mt-1.5 text-[13px] text-muted">
-                  of {pages} · {pct}%
-                </p>
-              </div>
+              <label className="flex flex-col items-center text-center">
+                <span className="text-[12px] font-semibold uppercase tracking-[0.08em] text-muted">Page</span>
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  max={pages}
+                  value={pageDraft ?? String(shownPage)}
+                  onFocus={(e) => e.target.select()}
+                  onChange={(e) => {
+                    setPageDraft(e.target.value);
+                    if (e.target.value !== "") goTo(Math.round(Number(e.target.value)));
+                  }}
+                  onBlur={() => setPageDraft(null)}
+                  aria-label={`Page you're on, out of ${pages}`}
+                  className="mt-1 w-[136px] rounded-[14px] border border-dashed border-line bg-transparent py-1 text-center font-serif text-[44px] font-medium leading-none tabular-nums transition-colors hover:border-accent/60 focus:border-solid focus:border-accent focus:outline-none lg:text-[52px] [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                />
+                <span className="mt-1.5 text-[13px] text-muted">
+                  of {pages} pages · {pct}%
+                </span>
+              </label>
               <StepButton label="+10" onClick={() => nudge(10)} />
             </div>
             <ProgressBar value={pct} className="mt-3" />
+            <ChapterPicker
+              book={book}
+              page={shownPage}
+              onPick={(p) => {
+                setPageDraft(null);
+                goTo(p);
+              }}
+            />
           </div>
 
           {/* Right: rating + note */}
@@ -278,5 +311,132 @@ function StepButton({ label, onClick }: { label: string; onClick: () => void }) 
     >
       {label}
     </button>
+  );
+}
+
+const chapterKey = (slug: string) => `gr-chapters-${slug}`;
+
+function readChapterCount(slug: string) {
+  try {
+    return Number(localStorage.getItem(chapterKey(slug))) || 0;
+  } catch {
+    return 0;
+  }
+}
+
+/**
+ * "Jump to a chapter": picks fill in the page. Uses the book's real chapter list when Open Library
+ * has one (page numbers scaled to this edition). Otherwise asks once how many chapters the book has
+ * and spreads them evenly, marked "about".
+ */
+function ChapterPicker({ book, page, onPick }: { book: Book; page: number; onPick: (page: number) => void }) {
+  const [listed, setListed] = useState<Chapters | "loading">("loading");
+  const [count, setCount] = useState(() => readChapterCount(book.slug));
+  const [editing, setEditing] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const q = new URLSearchParams({ slug: book.slug, title: book.title, author: book.author, pages: String(book.pages) });
+    fetch(`/api/chapters?${q}`, { signal: controller.signal })
+      .then((r) => r.json())
+      .then((data: Chapters) => setListed(data))
+      .catch((e) => e.name !== "AbortError" && setListed(null));
+    return () => controller.abort();
+  }, [book.slug, book.title, book.author, book.pages]);
+
+  const saveCount = (n: number) => {
+    const clean = Math.max(0, Math.min(300, Math.round(n)));
+    setCount(clean);
+    try {
+      if (clean) localStorage.setItem(chapterKey(book.slug), String(clean));
+      else localStorage.removeItem(chapterKey(book.slug));
+    } catch {}
+  };
+
+  if (listed === "loading") return <p className="mt-4 h-11 text-[13px] leading-[44px] text-muted">Looking for chapters…</p>;
+
+  const options =
+    listed && !editing
+      ? listed.chapters.map((c) => {
+          const p = Math.max(1, Math.round((c.page / listed.editionPages) * book.pages));
+          return { label: c.label, page: p, approx: listed.editionPages !== book.pages };
+        })
+      : count && !editing
+        ? Array.from({ length: count }, (_, i) => ({
+            label: `Chapter ${i + 1}`,
+            page: Math.max(1, Math.round((i / count) * book.pages) + 1),
+            approx: true,
+          }))
+        : null;
+
+  if (!options) {
+    return (
+      <div className="mt-4 rounded-[16px] border border-line bg-surface p-3.5">
+        <label className="flex items-center justify-between gap-3 text-[13px]">
+          <span>
+            <span className="font-semibold">Pick by chapter instead?</span>
+            <span className="block text-muted">How many chapters does it have?</span>
+          </span>
+          <input
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={300}
+            placeholder="e.g. 40"
+            defaultValue={count || ""}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                saveCount(Number(e.currentTarget.value));
+                setEditing(false);
+              }
+            }}
+            onBlur={(e) => {
+              if (e.target.value) {
+                saveCount(Number(e.target.value));
+                setEditing(false);
+              }
+            }}
+            className="h-11 w-24 shrink-0 rounded-xl border border-line bg-bg px-3 text-center text-[15px] placeholder:text-muted focus:border-accent focus:outline-none"
+          />
+        </label>
+      </div>
+    );
+  }
+
+  // The chapter you're in: the last one starting at or before your page
+  const current = options.reduce((at, o, i) => (o.page <= Math.max(page, 1) ? i : at), -1);
+
+  return (
+    <div className="mt-4">
+      <label htmlFor="chapter-pick" className="text-[12px] font-semibold uppercase tracking-[0.08em] text-muted">
+        Or jump to a chapter
+      </label>
+      <div className="relative mt-2">
+        <select
+          id="chapter-pick"
+          value={current}
+          onChange={(e) => onPick(options[Number(e.target.value)].page)}
+          className="h-12 w-full appearance-none truncate rounded-full border border-line bg-surface pl-4 pr-11 text-[15px] hover:border-accent/60 focus:border-accent focus:outline-none"
+        >
+          {current === -1 && <option value={-1}>Choose a chapter</option>}
+          {options.map((o, i) => (
+            <option key={i} value={i}>
+              {o.label} · {o.approx ? "about " : ""}p. {o.page}
+            </option>
+          ))}
+        </select>
+        <ChevronDownIcon size={18} className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-muted" />
+      </div>
+      <p className="mt-1.5 text-[12px] text-muted">
+        {listed ? "Chapter list from Open Library. " : `Spread evenly over ${count} chapters. `}
+        {options.some((o) => o.approx) && "Pages are approximate for your edition. "}
+        {!listed && (
+          <button onClick={() => setEditing(true)} className="font-semibold text-accent hover:underline">
+            Change
+          </button>
+        )}
+      </p>
+    </div>
   );
 }

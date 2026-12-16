@@ -217,3 +217,36 @@ export async function findOpenLibraryBook(title: string, author: string): Promis
     .sort((a, b) => b.s - a.s)[0];
   return best && best.s >= 0.75 ? toExternal(best.d) : null;
 }
+
+export type Chapters = { chapters: { label: string; page: number }[]; editionPages: number } | null;
+
+/**
+ * A book's chapters with page numbers, from whichever Open Library edition lists them.
+ * Few editions do, so this is often null. Page numbers belong to that edition; callers scale them.
+ */
+export async function getChapters(slug: string, title: string, author: string, pages: number): Promise<Chapters> {
+  const init = { headers: { "User-Agent": UA }, next: { revalidate: 604800 } };
+  let work = isExternal(slug) ? `/works/${slug.slice(3)}` : null;
+  if (!work) work = (await query({ title, author }))[0]?.key ?? null;
+  if (!work || !/^\/works\/OL\d+W$/.test(work)) return null;
+
+  type Toc = { title?: string; label?: string; pagenum?: string; level?: number };
+  type Edition = { table_of_contents?: Toc[]; number_of_pages?: number };
+  const res = await fetch(`https://openlibrary.org${work}/editions.json?limit=200`, init).catch(() => null);
+  if (!res?.ok) return null;
+  const editions = ((await res.json()).entries ?? []) as Edition[];
+
+  let best: Chapters = null;
+  for (const ed of editions) {
+    const rows = (ed.table_of_contents ?? [])
+      .map((t) => ({ label: (t.title || t.label || "").trim(), page: Number(t.pagenum) }))
+      .filter((t) => t.label && Number.isInteger(t.page) && t.page > 0)
+      .filter((t, i, all) => i === 0 || t.page >= all[i - 1].page);
+    if (rows.length < 4 || rows.length <= (best?.chapters.length ?? 0)) continue;
+    const editionPages = Math.max(ed.number_of_pages ?? 0, rows[rows.length - 1].page);
+    // Skip omnibus and large-print editions: their page numbers wouldn't map onto a normal copy
+    if (pages && (editionPages < pages * 0.7 || editionPages > pages * 1.4)) continue;
+    best = { chapters: rows.slice(0, 150), editionPages };
+  }
+  return best;
+}

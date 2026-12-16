@@ -49,7 +49,7 @@ This is a portfolio piece, built from the design files in `public/` (5 screens �
 - **Bookcase** (`components/my-books/Bookcase.tsx`) — the spine view on My shelf: books spine-out on planks. Spine design is shared with the reveal in `components/Spine.tsx`.
 - **Shelf book** (`components/ShelfBook.tsx`) — a cover with a spine attached, used in those rows. Spine colours live in `lib/spines.ts` (sampled from the covers); thickness comes from the page count.
 - **Add books sheet** (`components/my-books/AddBooksSheet.tsx`) — opened from the add button on any shelf; search any book (typo-tolerant; Greatreadz books first, then Open Library), then add straight away (Want to read) or log the page or rating (the other shelves).
-- **Log sheet** (`components/LogSheet.tsx`) — status, ±10 pages, half-star taps, quarter-star slider, a note that auto-saves as a draft.
+- **Log sheet** (`components/LogSheet.tsx`) — status, a clearly labelled **Page** box you can type into (plus ±10 buttons), a **chapter dropdown** that fills in the page, half-star taps, quarter-star slider, a note that auto-saves as a draft.
 - **Reading memory** (`components/ReadingProvider.tsx`) — keeps progress, ratings and shelves in sync: in the browser for guests, in Supabase for signed-in testers.
 - **Accounts** (`components/AuthProvider.tsx`, `lib/supabase.ts`) — email + password sign-in, set up like Trainer Quest; also logs `session_start` once a day.
 - **Events** (`lib/events.ts`, `components/TrackRecommendation.tsx`) — the two events the app logs itself; the rest come from the database.
@@ -64,6 +64,7 @@ This is a portfolio piece, built from the design files in `public/` (5 screens �
 - Everything respects "reduce motion" on the device.
 
 ## Recent Changes
+- 2026-12-16: Logging progress is easier. The page number is labelled **Page** and you can type straight into it. Below it, **Or jump to a chapter** fills in the page for you: it uses the book's real chapter list from Open Library when there is one from an edition of similar length (e.g. A Game of Thrones, Project Hail Mary); otherwise it asks once how many chapters the book has and spreads them evenly, marked "about p. …". The chapter count is remembered on that device.
 - 2026-12-16: Added series pages. Any book in a series shows "Book 2 of 6 in Red Rising ›" on its page, which opens the whole series in order with your progress, cover for each book, and a one-tap "Want the rest". 11 series and collections are set up (Red Rising, A Song of Ice and Fire, Different Seasons, Mistborn, Dune and more); books not in the catalogue come from Open Library.
 - 2026-12-16: Removed the extra green box that appeared inside the search field when typing. The rounded field still turns green to show it's selected. Buttons and links keep their green keyboard-focus ring.
 - 2026-12-16: The sign-in page (`/login`) no longer shows the "Rich" badge or the sign-up buttons in the sidebar's bottom corner, since the page itself is the way in. The light/dark switch stays.
