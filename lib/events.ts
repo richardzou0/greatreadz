@@ -33,6 +33,6 @@ export function logSessionStart(userId: string) {
 }
 
 /** A "read next" suggestion was opened: Home's pick, a Discover pick, or "Readers with your taste also loved". */
-export function trackRecommendation(bookId: string, source: "home_pick" | "discover" | "also_loved") {
+export function trackRecommendation(bookId: string, source: "home_pick" | "discover" | "also_loved" | "quiz") {
   void logEvent("recommendation_clicked", { book_id: bookId, source });
 }

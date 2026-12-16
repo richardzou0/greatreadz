@@ -102,7 +102,7 @@ function Report({ data, at }: { data: Results; at: Date }) {
           : `Typically ${totals.medianMinutesToFirstBook} min after signing up`,
     },
     { label: "Reached 3 books on day one", value: ofTotal(totals.threeBooksDayOne, total), note: "Within 24 hours of signing up" },
-    { label: "Clicked a recommendation", value: ofTotal(totals.clickedRecommendation, total), note: "Home pick, Discover or “also loved”" },
+    { label: "Clicked a recommendation", value: ofTotal(totals.clickedRecommendation, total), note: "Home pick, Discover, the quiz or “also loved”" },
     { label: "Came back on a later day", value: ofTotal(totals.returnedWithin7Days, total), note: "Within 7 days" },
   ];
 
