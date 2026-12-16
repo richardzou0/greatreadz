@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
@@ -238,10 +239,11 @@ function BookCaption({ slug, shelf }: { slug: string; shelf: ShelfKey }) {
   const l = logOf(slug);
   return (
     <div data-shelf-caption>
-      <p className="mt-3 truncate text-[13px] font-semibold">{b.title}</p>
-      <p className="truncate text-[12px] text-muted">
-        {b.author}
-      </p>
+      {/* Title and author open the book too, not just the cover */}
+      <Link href={`/book/${slug}`} className="group mt-3 block">
+        <p className="truncate text-[13px] font-semibold group-hover:underline">{b.title}</p>
+        <p className="truncate text-[12px] text-muted">{b.author}</p>
+      </Link>
       {shelf === "read" && l.rating > 0 && (
         <p className="mt-1 flex items-center gap-1 text-[12px] font-semibold">
           <StarSmall size={11} className="text-accent" />

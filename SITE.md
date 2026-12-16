@@ -65,6 +65,7 @@ This is a portfolio piece, built from the design files in `public/` (5 screens Ã
 - Everything respects "reduce motion" on the device.
 
 ## Recent Changes
+- 2026-12-16: Iron Gold's cover was a dull, greyish scan; swapped for a clean one from Open Library (its spine is now white with dark lettering, like the real book). On My shelf, the title and author under each cover now open the book too.
 - 2026-12-16: My shelf tabs line up exactly: every tab uses the same heading size and spacing, and the page always leaves room for the scrollbar, so switching between a long tab (All) and a short one (Reading) no longer shifts or resizes the books.
 - 2026-12-16: My shelf is plainer: no note under each shelf's heading, and every book shows its title and author (no series number).
 - 2026-12-16: Books on My shelf's **All** tab are now the same size as on the other tabs (3 across on phones, 4 on tablets, 6 on desktop), and the shelf ledge moves with them.

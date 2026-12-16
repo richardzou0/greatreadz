@@ -19,7 +19,7 @@ export const spineColours: Record<string, { bg: string; ink: string }> = {
   "fourth-wing": { bg: "#d5ab6f", ink: "#1b1712" },
   "golden-son": { bg: "#342916", ink: "#f6f1e8" },
   "greenlights": { bg: "#f0dbc8", ink: "#1b1712" },
-  "iron-gold": { bg: "#716f6a", ink: "#f6f1e8" },
+  "iron-gold": { bg: "#f4f1ec", ink: "#1c1917" },
   "light-bringer": { bg: "#1b181c", ink: "#f6f1e8" },
   "living-with-a-seal": { bg: "#261d14", ink: "#f6f1e8" },
   "misery": { bg: "#030102", ink: "#f6f1e8" },
