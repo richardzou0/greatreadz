@@ -240,7 +240,7 @@ function BookCaption({ slug, shelf }: { slug: string; shelf: ShelfKey }) {
     <div data-shelf-caption>
       <p className="mt-3 truncate text-[13px] font-semibold">{b.title}</p>
       <p className="truncate text-[12px] text-muted">
-        {shelf === "read" ? b.author : (b.series ?? b.author)}
+        {b.author}
       </p>
       {shelf === "read" && l.rating > 0 && (
         <p className="mt-1 flex items-center gap-1 text-[12px] font-semibold">
@@ -375,25 +375,16 @@ function MyShelf({
 }
 
 function ShelfGrid({ shelf, view }: { shelf: ShelfKey; view: View }) {
-  const { onShelf, mode } = useReading();
+  const { onShelf } = useReading();
   const [adding, setAdding] = useState(false);
   const slugs = onShelf(shelf);
   const label = shelves.find((s) => s.key === shelf)?.label;
-  const note = {
-    reading: "Pick up where you left off",
-    want: mode === "demo" ? "The rest of Red Rising, then all of A Song of Ice and Fire" : "Books you're saving for later",
-    dnf: "No guilt. Life's too short.",
-    read: "In the order you read them",
-  }[shelf];
 
   return (
     <section className="mt-6 lg:mt-8">
       <h2 className="font-serif text-[22px] font-medium lg:text-[26px]">
         {label}
       </h2>
-      <p className="mt-0.5 text-[13px] text-muted">
-        {slugs.length ? note : ""}
-      </p>
       {slugs.length === 0 && (
         <p className="mt-1 text-[13px] text-muted">
           {shelf === "dnf"
