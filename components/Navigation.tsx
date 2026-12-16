@@ -23,6 +23,7 @@ function useActive() {
 /** Left column on laptops and desktops. */
 export function Sidebar() {
   const isActive = useActive();
+  const onLogin = usePathname() === "/login";
   return (
     <aside className="sticky top-0 hidden h-dvh w-56 shrink-0 flex-col border-r border-line bg-surface px-[18px] pb-7 pt-11 lg:flex">
       <Link href="/" className="px-2.5 font-serif text-[24px] font-semibold leading-none tracking-tight">
@@ -61,11 +62,12 @@ export function Sidebar() {
           </a>
           .
         </p>
-        <div className="flex items-center justify-between gap-2 px-2.5">
-          <AccountBadge variant="sidebar" />
+        {/* On the sign-in page the screen itself is the way in, so no "Rich" badge or sign-up buttons */}
+        <div className={`flex items-center gap-2 px-2.5 ${onLogin ? "justify-end" : "justify-between"}`}>
+          {!onLogin && <AccountBadge variant="sidebar" />}
           <ThemeToggle className="shrink-0" />
         </div>
-        <AccountActions />
+        {!onLogin && <AccountActions />}
       </div>
     </aside>
   );
