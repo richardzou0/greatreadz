@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useState, useSyncExternalStore } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import { ScrollShelf } from "../ScrollShelf";
 import { ShelfReveal } from "../ShelfReveal";
 import { ShareButton } from "../ShareButton";
@@ -22,6 +22,7 @@ import {
 import { ProgressBar } from "../ProgressBar";
 import { useReading, useSummary } from "../ReadingProvider";
 import { ThemeToggle } from "../ThemeToggle";
+import { foldShelves, replayShelves } from "../useShelfReveal";
 import { Eyebrow, PageTitle } from "../ui";
 
 const ordinal = (n: number) =>
@@ -117,7 +118,18 @@ export function MyBooksView() {
     router.replace(key === "all" ? path : `${path}?shelf=${key}`, {
       scroll: false,
     });
-  const [view, setView] = useShelfView();
+  const [view, setStoredView] = useShelfView();
+  const mainRef = useRef<HTMLElement>(null);
+  const switching = useRef(false);
+  // Switching views plays the shelf animation: covers fold into spines, or spines fan out into covers
+  const setView = async (next: View) => {
+    if (next === view || switching.current) return;
+    switching.current = true;
+    if (next === "spines") await foldShelves(mainRef.current);
+    else replayShelves();
+    setStoredView(next);
+    switching.current = false;
+  };
   const showToggle = tab !== "stats";
   const tabs: { key: Tab; label: string; count?: number }[] = [
     { key: "all", label: "All" },
@@ -130,7 +142,7 @@ export function MyBooksView() {
   ];
 
   return (
-    <main className="mx-auto max-w-[1216px] pb-12 pt-14 lg:px-12 lg:pt-10">
+    <main ref={mainRef} className="mx-auto max-w-[1216px] pb-12 pt-14 lg:px-12 lg:pt-10">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="px-5 lg:px-0">
           <PageTitle
@@ -279,7 +291,7 @@ function MyShelf({
         );
         if (view === "spines") {
           return (
-            <section key={s.key}>
+            <section key={s.key} className="animate-fade-in">
               <div className="mb-4 flex min-h-9 items-center justify-between gap-4">
                 {heading}
                 {slugs.length > 0 && (
@@ -373,7 +385,7 @@ function ShelfGrid({ shelf, view }: { shelf: ShelfKey; view: View }) {
         </p>
       )}
       {view === "spines" ? (
-        <div className="mt-5">
+        <div className="animate-fade-in mt-5">
           <Bookcase
             slugs={slugs}
             shelf={shelf}

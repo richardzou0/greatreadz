@@ -112,3 +112,55 @@ export function useShelfReveal(ref: RefObject<HTMLElement | null>, key: string) 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 }
+
+/** Let every list play the reveal again (used when switching from Spines back to Covers). */
+export function replayShelves() {
+  played.clear();
+}
+
+const FOLD = 480; // each book swings shut and slides back onto the packed shelf
+const MAX_FOLD_STAGGER_TOTAL = 300;
+
+/**
+ * The reveal in reverse, for switching to Spines: covers swing shut into spines and slide left
+ * onto a packed shelf. Leftmost folds first, so each book closes under its right-hand neighbour.
+ * Resolves when every book has folded (straight away if the reader prefers less motion).
+ */
+export async function foldShelves(root: HTMLElement | null) {
+  if (!root || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const running: Animation[] = [];
+
+  for (const list of root.querySelectorAll<HTMLElement>("[data-shelf-reveal]")) {
+    const items = [...list.querySelectorAll<HTMLElement>("[data-shelf-item]")];
+    const rows = new Map<number, HTMLElement[]>();
+    for (const el of items) rows.set(el.offsetTop, [...(rows.get(el.offsetTop) ?? []), el]);
+
+    for (const row of rows.values()) {
+      const stagger = Math.min(MAX_STAGGER, MAX_FOLD_STAGGER_TOTAL / Math.max(1, row.length - 1));
+      let shelfX = row[0].offsetLeft;
+      row.forEach((el, col) => {
+        const book = el.querySelector<HTMLElement>("[data-shelf-cover]") ?? el;
+        const thickness = book.offsetWidth * Number(book.dataset.spine ?? 0.06);
+        const dx = shelfX + thickness - el.offsetLeft;
+        shelfX += thickness + GAP;
+
+        book.style.transformOrigin = "left center";
+        el.style.position = "relative";
+        el.style.zIndex = String(col + 1);
+        running.push(
+          book.animate(
+            [
+              { transform: "translateX(0) perspective(1000px) rotateY(0deg)" },
+              { transform: `translateX(${dx}px) perspective(1000px) rotateY(90deg)` },
+            ],
+            { duration: FOLD, delay: col * stagger, easing: "cubic-bezier(0.55, 0, 0.45, 1)", fill: "forwards" }
+          )
+        );
+        const caption = el.querySelector<HTMLElement>("[data-shelf-caption]");
+        if (caption) running.push(caption.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: "forwards" }));
+      });
+    }
+  }
+
+  await Promise.all(running.map((a) => a.finished.catch(() => {})));
+}
