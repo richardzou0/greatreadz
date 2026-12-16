@@ -353,7 +353,7 @@ function ChapterPicker({ book, page, onPick }: { book: Book; page: number; onPic
     } catch {}
   };
 
-  if (listed === "loading") return <p className="mt-4 h-11 text-[13px] leading-[44px] text-muted">Looking for chapters…</p>;
+  if (listed === "loading") return <div className="mt-4 h-11" />;
 
   const options =
     listed && !editing
@@ -373,10 +373,7 @@ function ChapterPicker({ book, page, onPick }: { book: Book; page: number; onPic
     return (
       <div className="mt-4 rounded-[16px] border border-line bg-surface p-3.5">
         <label className="flex items-center justify-between gap-3 text-[13px]">
-          <span>
-            <span className="font-semibold">Pick by chapter instead?</span>
-            <span className="block text-muted">How many chapters does it have?</span>
-          </span>
+          <span className="font-semibold">Chapters in this book</span>
           <input
             type="number"
             inputMode="numeric"
@@ -428,15 +425,11 @@ function ChapterPicker({ book, page, onPick }: { book: Book; page: number; onPic
         </select>
         <ChevronDownIcon size={18} className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-muted" />
       </div>
-      <p className="mt-1.5 text-[12px] text-muted">
-        {listed ? "Chapter list from Open Library. " : `Spread evenly over ${count} chapters. `}
-        {options.some((o) => o.approx) && "Pages are approximate for your edition. "}
-        {!listed && (
-          <button onClick={() => setEditing(true)} className="font-semibold text-accent hover:underline">
-            Change
-          </button>
-        )}
-      </p>
+      {!listed && (
+        <button onClick={() => setEditing(true)} className="mt-1.5 text-[12px] font-semibold text-accent hover:underline">
+          Change number of chapters
+        </button>
+      )}
     </div>
   );
 }

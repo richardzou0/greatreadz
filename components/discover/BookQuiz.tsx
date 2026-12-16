@@ -81,7 +81,7 @@ export function BookQuiz() {
                   role="radio"
                   aria-checked={picked}
                   onClick={() => choose(o.value)}
-                  className={`flex min-h-[64px] flex-col justify-center rounded-[18px] border px-4 py-3 text-left transition-all active:scale-[0.98] ${
+                  className={`flex min-h-[56px] flex-col justify-center rounded-[18px] border px-4 py-3 text-left transition-all active:scale-[0.98] ${
                     picked ? "border-accent bg-accent-soft" : "border-line bg-surface hover:border-accent/50"
                   } ${o.value === "any" || o.value === "surprise" ? "sm:col-span-2" : ""}`}
                 >
@@ -123,11 +123,7 @@ function Results({ answers }: { answers: Answers }) {
       <h1 id="quiz-results" className="mt-2 font-serif text-[30px] font-medium leading-tight tracking-[-0.01em] lg:text-[40px]">
         {picks.length ? "Your next read" : "Nothing fits all of that"}
       </h1>
-      <p className="mt-1.5 text-[14px] text-muted">
-        {picks.length
-          ? "Best matches first. Books you've already read are left out."
-          : "Try going back and choosing “No preference” on a question or two."}
-      </p>
+      {!picks.length && <p className="mt-1.5 text-[14px] text-muted">Try “No preference” on a question or two.</p>}
       <ol className="mt-6 space-y-3">
         {picks.map((p, i) => (
           <Pick key={p.book.title} pick={p.book} match={p.match} reasons={p.reasons} top={i === 0} />

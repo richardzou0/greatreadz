@@ -42,21 +42,11 @@ export function DiscoverView() {
     <main className="mx-auto max-w-[1216px] px-5 pb-12 pt-14 lg:px-12 lg:pt-10">
       <PageTitle right={<ThemeToggle className="lg:hidden" />}>Discover</PageTitle>
 
-      {/* The quiz: for when moods aren't enough */}
       <Link
         href="/discover/recommend"
-        className="group mt-6 flex items-center gap-4 rounded-[20px] border border-accent/40 bg-accent-soft p-4 transition-colors hover:border-accent lg:mt-8 lg:p-5"
+        className="mt-6 inline-flex h-12 items-center rounded-full bg-accent px-6 text-[15px] font-semibold text-on-accent transition-transform hover:brightness-110 active:scale-[0.98] lg:mt-8"
       >
-        <span className="min-w-0 flex-1">
-          <span className="block font-serif text-[21px] font-medium leading-tight lg:text-[24px]">Recommend a book</span>
-          <span className="mt-1 block text-[14px] text-muted">
-            A few quick questions (pace, magic, heartbreak, twists) and we&apos;ll pick your next read. Skips books you&apos;ve read.
-          </span>
-        </span>
-        <span className="flex h-11 shrink-0 items-center gap-1 rounded-full bg-accent px-4 text-[14px] font-semibold text-on-accent">
-          Start
-          <ChevronRightIcon size={16} className="transition-transform group-hover:translate-x-0.5" />
-        </span>
+        Recommend a book
       </Link>
 
       <Eyebrow className="mt-6 lg:mt-8">I&apos;m in the mood for</Eyebrow>

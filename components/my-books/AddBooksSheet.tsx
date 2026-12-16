@@ -161,7 +161,7 @@ export function AddBooksSheet({ shelf, onClose }: { shelf: ShelfKey; onClose: ()
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search any book by title or author"
+              placeholder="Title or author"
               aria-label="Search any book by title or author"
               className="h-full min-w-0 flex-1 bg-transparent text-[15px] placeholder:text-muted focus:outline-none"
             />
@@ -187,10 +187,10 @@ export function AddBooksSheet({ shelf, onClose }: { shelf: ShelfKey; onClose: ()
           {query.trim().length >= 3 && (
             <section aria-label="More books" className={results.length ? "mt-4" : ""}>
               <p className="px-2 pb-1 text-[12px] font-semibold uppercase tracking-[0.08em] text-muted">More books</p>
-              {loading && <p className="px-2 py-2 text-[14px] text-muted">Searching Open Library…</p>}
-              {failed && <p className="px-2 py-2 text-[14px] text-muted">Couldn&apos;t reach Open Library. Try again in a moment.</p>}
+              {loading && <p className="px-2 py-2 text-[14px] text-muted">Searching…</p>}
+              {failed && <p className="px-2 py-2 text-[14px] text-muted">Search isn&apos;t working right now.</p>}
               {!loading && !failed && more.length === 0 && results.length === 0 && (
-                <p className="px-2 py-2 text-[14px] text-muted">No books found for “{query.trim()}”. Try the author&apos;s name.</p>
+                <p className="px-2 py-2 text-[14px] text-muted">No books found.</p>
               )}
               <ul>
                 {more.map((b) => (
