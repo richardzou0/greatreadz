@@ -170,9 +170,10 @@ export function AuthForm() {
 }
 
 function Shell({ children }: { children: React.ReactNode }) {
+  // -mb cancels the space the layout keeps for the phone tab bar, which this page hides
   return (
-    <main className="mx-auto flex min-h-[calc(100dvh-84px)] w-full max-w-[440px] flex-col justify-center px-5 pb-10 pt-14 lg:min-h-dvh lg:pt-10">
-      <Link href="/" className="mb-8 font-serif text-[24px] font-semibold tracking-tight lg:hidden">
+    <main className="mx-auto -mb-[84px] flex min-h-dvh w-full max-w-[440px] flex-col justify-center px-5 pb-10 pt-14 lg:mb-0 lg:pt-10">
+      <Link href="/" className="mb-8 w-fit font-serif text-[24px] font-semibold tracking-tight">
         Greatreadz
       </Link>
       {children}

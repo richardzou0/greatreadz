@@ -20,10 +20,13 @@ function useActive() {
   return (href: string) => (href === "/" ? path === "/" || path.startsWith("/book") : path.startsWith(href));
 }
 
+// The sign-in page stands on its own, without the sidebar or tab bar
+const useOnLogin = () => usePathname() === "/login";
+
 /** Left column on laptops and desktops. */
 export function Sidebar() {
   const isActive = useActive();
-  const onLogin = usePathname() === "/login";
+  if (useOnLogin()) return null;
   return (
     <aside className="sticky top-0 hidden h-dvh w-56 shrink-0 flex-col border-r border-line bg-surface px-[18px] pb-7 pt-11 lg:flex">
       <Link href="/" className="px-2.5 font-serif text-[24px] font-semibold leading-none tracking-tight">
@@ -62,12 +65,11 @@ export function Sidebar() {
           </a>
           .
         </p>
-        {/* On the sign-in page the screen itself is the way in, so no "Rich" badge or sign-up buttons */}
-        <div className={`flex items-center gap-2 px-2.5 ${onLogin ? "justify-end" : "justify-between"}`}>
-          {!onLogin && <AccountBadge variant="sidebar" />}
+        <div className="flex items-center justify-between gap-2 px-2.5">
+          <AccountBadge variant="sidebar" />
           <ThemeToggle className="shrink-0" />
         </div>
-        {!onLogin && <AccountActions />}
+        <AccountActions />
       </div>
     </aside>
   );
@@ -77,6 +79,7 @@ export function Sidebar() {
 export function BottomNav() {
   const isActive = useActive();
   const { open } = useSearch();
+  if (useOnLogin()) return null;
   const tab = (active: boolean) =>
     `flex flex-col items-center gap-1.5 pt-3 text-[11px] transition-colors ${active ? "font-semibold text-accent" : "font-medium text-muted"}`;
   const links = NAV.map(({ href, label, Icon }) => {

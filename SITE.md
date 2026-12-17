@@ -34,7 +34,7 @@ This is a portfolio piece, built from the design files in `public/` (5 screens �
 - **Discover** (`/discover`) — a **Recommend a book** button at the top, mood buttons and a pace switch that change the picks, genres and community cards. (Search now lives in one place for the whole site; see **Search** below.)
 - **Series** (`/series/red-rising`, `/series/mistborn`, and 9 more) — a whole series (or collection, like Different Seasons) in reading order: numbered books with covers, a progress bar ("You've read 3 of 6"), a **+** on each book for Want to read, and **Want the rest** to add every unshelved book at once. Reached from the "Book 2 of 6 in Red Rising ›" link on any book page in a series, including books found through search.
 - **My shelf** (`/my-books`) — tabs: **All** (opens first: every shelf as its own scrolling row on a shelf ledge, with "See all"), then **Reading**, **Want to read**, **Read** (covers with your ratings) and **Didn't finish** as full shelves with an add button at the end, then **Stats** (your numbers, pages per book, reading taste, the friends challenge and the Different Seasons achievement). A **Covers / Spines** toggle switches any of the shelf tabs to a bookcase view with books shown spine-out.
-- **Sign up / sign in** (`/login`) — one screen with Create account and Sign in tabs; email + password, phone-first.
+- **Sign up / sign in** (`/login`) — one screen with Create account and Sign in tabs; email + password, phone-first. No sidebar or tab bar here, just the Greatreadz logo (links home) above the form.
 - **Test results** (`/admin/results`) — private results of the friends test.
 - **Log and rate** — not a separate page: it pops up when you press **Update progress**, **Mark as finished**, **Rate or log it** or **Log**. On phones it slides up from the bottom; on bigger screens it's a centred card.
 
@@ -65,6 +65,7 @@ This is a portfolio piece, built from the design files in `public/` (5 screens �
 - Everything respects "reduce motion" on the device.
 
 ## Recent Changes
+- 2026-12-17: The sign-in page (`/login`) hides the left sidebar on laptops and the tab bar on phones, so it's just the form. The Greatreadz logo above the form now shows on every screen size and links home.
 - 2026-12-16: Brighter, sharper scans of the same covers for A Dance with Dragons, Mistborn and The Body (from Open Library), with spine colours resampled. The other darker covers (The Hunger Games, The Shining, Misery, Pet Sematary and others) are dark by design and had no better scan of the same edition.
 - 2026-12-16: Iron Gold's cover was a dull, greyish scan; swapped for a clean one from Open Library (its spine is now white with dark lettering, like the real book). On My shelf, the title and author under each cover now open the book too.
 - 2026-12-16: My shelf tabs line up exactly: every tab uses the same heading size and spacing, and the page always leaves room for the scrollbar, so switching between a long tab (All) and a short one (Reading) no longer shifts or resizes the books.
