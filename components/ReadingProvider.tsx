@@ -13,6 +13,7 @@ import {
   type BookSnapshot,
   type ShelfKey,
 } from "@/lib/data";
+import type { Vibes } from "@/lib/vibes";
 import { isExternal } from "@/lib/openlibrary";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "./AuthProvider";
@@ -20,7 +21,7 @@ import { LogSheet } from "./LogSheet";
 
 export type Status = "reading" | "finished" | "dnf";
 export type Shelf = ShelfKey | null;
-export type Log = { slug: string; page: number; status: Status; rating: number; note: string };
+export type Log = { slug: string; page: number; status: Status; rating: number; note: string; vibes?: Vibes };
 
 type Ctx = {
   /** "demo": a guest looking at Rich's shelves. "account": a signed-in reader's own shelves. */
@@ -69,7 +70,7 @@ const emptyShelves: Record<string, Shelf> = Object.fromEntries(Object.keys(books
 const blankLog = (slug: string): Log => ({ slug, page: 0, status: "reading", rating: 0, note: "" });
 const statusFor = (shelf: ShelfKey): Status => (shelf === "read" ? "finished" : shelf === "dnf" ? "dnf" : "reading");
 
-type Row = { slug: string; shelf: ShelfKey; page: number; rating: number; note: string; book: BookSnapshot | null };
+type Row = { slug: string; shelf: ShelfKey; page: number; rating: number; note: string; vibes: Vibes | null; book: BookSnapshot | null };
 
 // Keeps progress, ratings and shelves for every book in one place,
 // so the log sheet, home page, book pages and My shelf all stay in step.
@@ -96,7 +97,7 @@ export function ReadingProvider({ children }: { children: React.ReactNode }) {
       setLoading(true);
       let cancelled = false;
       Promise.all([
-        sb.from("shelf_books").select("slug, shelf, page, rating, note, book"),
+        sb.from("shelf_books").select("slug, shelf, page, rating, note, vibes, book"),
         sb.from("user_settings").select("goal").maybeSingle(),
       ]).then(([shelfRes, settingsRes]) => {
         if (cancelled) return;
@@ -108,7 +109,10 @@ export function ReadingProvider({ children }: { children: React.ReactNode }) {
         setShelves({ ...emptyShelves, ...Object.fromEntries(rows.map((r) => [r.slug, r.shelf])) });
         setLogs(
           Object.fromEntries(
-            rows.map((r) => [r.slug, { slug: r.slug, page: r.page, status: statusFor(r.shelf), rating: Number(r.rating), note: r.note }])
+            rows.map((r) => [
+              r.slug,
+              { slug: r.slug, page: r.page, status: statusFor(r.shelf), rating: Number(r.rating), note: r.note, vibes: r.vibes ?? {} },
+            ])
           )
         );
         if (settingsRes.data?.goal) setGoalState(settingsRes.data.goal);
@@ -166,6 +170,7 @@ export function ReadingProvider({ children }: { children: React.ReactNode }) {
             page: log?.page ?? 0,
             rating: log?.rating ?? 0,
             note: log?.note ?? "",
+            vibes: log?.vibes ?? {},
             book: isExternal(slug) && getBook(slug) ? snapshotOf(getBook(slug)) : null,
             updated_at: new Date().toISOString(),
           },

@@ -50,7 +50,7 @@ This is a portfolio piece, built from the design files in `public/` (5 screens �
 - **Bookcase** (`components/my-books/Bookcase.tsx`) — the spine view on My shelf: books spine-out on planks. Spine design is shared with the reveal in `components/Spine.tsx`.
 - **Shelf book** (`components/ShelfBook.tsx`) — a cover with a spine attached, used in those rows. Spine colours live in `lib/spines.ts` (sampled from the covers); thickness comes from the page count.
 - **Add books sheet** (`components/my-books/AddBooksSheet.tsx`) — opened from the add button on any shelf; search any book (typo-tolerant; Greatreadz books first, then Open Library), then add straight away (Want to read) or log the page or rating (the other shelves).
-- **Log sheet** (`components/LogSheet.tsx`) — status, a clearly labelled **Page** box you can type into (plus ±10 buttons), a **chapter dropdown** that fills in the page, half-star taps, quarter-star slider, a note that auto-saves as a draft.
+- **Log sheet** (`components/LogSheet.tsx`) — status, a clearly labelled **Page** box you can type into (plus ±10 buttons), a **chapter dropdown** that fills in the page, half-star taps, quarter-star slider, **More ratings** (optional emoji ratings, 1–5 each: Spice 🌶️, Tears 😭, Twists 🤯, Scares 😱, Laughs 😂, Pace ⚡; tap again to clear; the list lives in `lib/vibes.ts`), a note that auto-saves as a draft.
 - **Reading memory** (`components/ReadingProvider.tsx`) — keeps progress, ratings and shelves in sync: in the browser for guests, in Supabase for signed-in testers.
 - **Accounts** (`components/AuthProvider.tsx`, `lib/supabase.ts`) — email + password sign-in, set up like Trainer Quest; also logs `session_start` once a day.
 - **Events** (`lib/events.ts`, `components/TrackRecommendation.tsx`) — the two events the app logs itself; the rest come from the database.
@@ -65,6 +65,7 @@ This is a portfolio piece, built from the design files in `public/` (5 screens �
 - Everything respects "reduce motion" on the device.
 
 ## Recent Changes
+- 2026-12-17: The log sheet has **More ratings** under the stars: rate spice, tears, twists, scares, laughs and pace with emojis (1–5). Saved with the rest of the log, including for test accounts (new `vibes` column, migration `0003_vibes.sql`). The note's placeholder is now "What did you think?" and "Only you can see this." is gone.
 - 2026-12-17: The main address now opens sign up / sign in. Rich's demo moved to `/demo`, and signed-in readers' Home is `/home`. The Home tab, logo and book-page Back link go to whichever fits; old `/login` links still work.
 - 2026-12-17: The sign-in page (`/login`) hides the left sidebar on laptops and the tab bar on phones, so it's just the form. The Greatreadz logo above the form now shows on every screen size and links home.
 - 2026-12-16: Brighter, sharper scans of the same covers for A Dance with Dragons, Mistborn and The Body (from Open Library), with spine colours resampled. The other darker covers (The Hunger Games, The Shining, Misery, Pet Sematary and others) are dark by design and had no better scan of the same edition.

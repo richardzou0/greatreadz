@@ -8,6 +8,7 @@ import { CheckIcon, ChevronDownIcon, CloseIcon, StarFill } from "./Icons";
 import { ProgressBar } from "./ProgressBar";
 import { useDialogFocus } from "./useDialogFocus";
 import type { Log, Status } from "./ReadingProvider";
+import { VIBES, type VibeKey, type Vibes } from "@/lib/vibes";
 
 const STATUSES: { key: Status; label: string }[] = [
   { key: "reading", label: "Reading" },
@@ -43,6 +44,7 @@ export function LogSheet({
   const [page, setPage] = useState(initial.page);
   const [rating, setRating] = useState(initial.rating);
   const [note, setNote] = useState(() => initial.note || readDraft(slug));
+  const [vibes, setVibes] = useState<Vibes>(initial.vibes ?? {});
   const [draftSaved, setDraftSaved] = useState(false);
   const [popped, setPopped] = useState<number | null>(null);
   // What's in the page box while typing (it can be empty mid-edit)
@@ -99,7 +101,7 @@ export function LogSheet({
     try {
       localStorage.removeItem(draftKey(slug));
     } catch {}
-    onSave({ slug, page: shownPage, status, rating, note });
+    onSave({ slug, page: shownPage, status, rating, note, vibes });
   };
 
   const nudge = (d: number) => {
@@ -256,6 +258,8 @@ export function LogSheet({
             />
             <p className="mt-3 text-[12px] text-muted">Slide for quarter stars</p>
 
+            <VibeRatings vibes={vibes} onChange={setVibes} />
+
             <label htmlFor="quick-thoughts" className="mt-6 block text-[12px] font-semibold uppercase tracking-[0.08em] text-muted">
               Quick thoughts <span className="font-medium normal-case tracking-normal">(optional)</span>
             </label>
@@ -266,18 +270,16 @@ export function LogSheet({
                 setNote(e.target.value);
                 setDraftSaved(false);
               }}
-              placeholder="A line for future you…"
+              placeholder="What did you think?"
               className="mt-2 h-[84px] w-full resize-none rounded-[14px] border border-line bg-surface px-4 py-3 text-[15px] placeholder:text-muted focus:border-accent focus:outline-none lg:h-[120px]"
             />
             <p className="mt-2 flex min-h-5 items-center gap-2 text-[12px] text-muted" aria-live="polite">
-              {draftSaved ? (
+              {draftSaved && (
                 <>
                   <CheckIcon size={13} className="text-accent" />
                   <span className="lg:hidden">Draft saved on this phone.</span>
                   <span className="hidden lg:inline">Draft saved on this device.</span>
                 </>
-              ) : (
-                "Only you can see this."
               )}
             </p>
 
@@ -335,13 +337,16 @@ function ChapterPicker({ book, page, onPick }: { book: Book; page: number; onPic
   const [editing, setEditing] = useState(false);
 
   useEffect(() => {
-    const controller = new AbortController();
+    // Ignore a reply that lands after the sheet closed (aborting trips the dev error overlay)
+    let live = true;
     const q = new URLSearchParams({ slug: book.slug, title: book.title, author: book.author, pages: String(book.pages) });
-    fetch(`/api/chapters?${q}`, { signal: controller.signal })
+    fetch(`/api/chapters?${q}`)
       .then((r) => r.json())
-      .then((data: Chapters) => setListed(data))
-      .catch((e) => e.name !== "AbortError" && setListed(null));
-    return () => controller.abort();
+      .then((data: Chapters) => live && setListed(data))
+      .catch(() => live && setListed(null));
+    return () => {
+      live = false;
+    };
   }, [book.slug, book.title, book.author, book.pages]);
 
   const saveCount = (n: number) => {
@@ -429,6 +434,52 @@ function ChapterPicker({ book, page, onPick }: { book: Book; page: number; onPic
         <button onClick={() => setEditing(true)} className="mt-1.5 text-[12px] font-semibold text-accent hover:underline">
           Change number of chapters
         </button>
+      )}
+    </div>
+  );
+}
+
+/** Optional emoji ratings (spice, tears, twists…). Tap an emoji to set the level; tap it again to clear. */
+function VibeRatings({ vibes, onChange }: { vibes: Vibes; onChange: (v: Vibes) => void }) {
+  const [open, setOpen] = useState(() => Object.values(vibes).some(Boolean));
+  const set = (key: VibeKey, level: number) => onChange({ ...vibes, [key]: vibes[key] === level ? 0 : level });
+
+  return (
+    <div className="mt-5">
+      <button
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        className="flex h-9 items-center gap-1.5 text-[13px] font-semibold text-accent"
+      >
+        More ratings
+        <ChevronDownIcon size={16} className={`transition-transform ${open ? "rotate-180" : ""}`} />
+      </button>
+      {open && (
+        <ul className="animate-fade-in mt-1 space-y-1">
+          {VIBES.map(({ key, label, emoji }) => {
+            const level = vibes[key] ?? 0;
+            return (
+              <li key={key} className="flex items-center justify-between gap-3">
+                <span className="text-[14px] font-semibold">{label}</span>
+                <span className="flex" role="group" aria-label={label}>
+                  {[1, 2, 3, 4, 5].map((i) => (
+                    <button
+                      key={i}
+                      onClick={() => set(key, i)}
+                      aria-label={`${label} ${i} of 5`}
+                      aria-pressed={level === i}
+                      className={`flex h-10 w-10 items-center justify-center text-[22px] transition-all active:scale-90 ${
+                        i <= level ? "" : "opacity-25 grayscale"
+                      }`}
+                    >
+                      {emoji}
+                    </button>
+                  ))}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
       )}
     </div>
   );
