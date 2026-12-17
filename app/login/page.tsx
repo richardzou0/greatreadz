@@ -1,12 +1,7 @@
-import { Suspense } from "react";
-import { AuthForm } from "@/components/auth/AuthForm";
+import { redirect } from "next/navigation";
 
-export const metadata = { title: "Sign in · Greatreadz", robots: { index: false } };
-
-export default function LoginPage() {
-  return (
-    <Suspense>
-      <AuthForm />
-    </Suspense>
-  );
+// Old sign-in address: the sign-in screen now lives at the front door
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ mode?: string }> }) {
+  const { mode } = await searchParams;
+  redirect(mode === "signin" ? "/?mode=signin" : "/");
 }

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAuth } from "../AuthProvider";
 
 type Mode = "signup" | "signin";
@@ -19,6 +19,12 @@ export function AuthForm() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const submitted = useRef(false);
+
+  // Already signed in when arriving: skip the form
+  useEffect(() => {
+    if (status === "signed-in" && !submitted.current) router.replace("/home");
+  }, [status, router]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -29,13 +35,14 @@ export function AuthForm() {
       return;
     }
     setBusy(true);
+    submitted.current = true;
     const result = mode === "signup" ? await signUp(email, password) : await signIn(email, password);
     setBusy(false);
     if (result.error) return setError(result.error);
     if ("needsConfirmation" in result && result.needsConfirmation) {
       return setNotice("Your account was created, but it needs confirming before you can sign in. Ask Rich to confirm it.");
     }
-    router.push(mode === "signup" ? "/my-books" : "/");
+    router.push(mode === "signup" ? "/my-books" : "/home");
   };
 
   if (status === "signed-in" && user) {
@@ -162,7 +169,7 @@ export function AuthForm() {
         affiliated with Goodreads or Amazon. Your account stores only your email, your shelves and a few usage events
         (like adding a book or opening a suggestion) so Rich can see how the app gets used. Nothing is shared or sold.
       </p>
-      <Link href="/" className="mt-5 flex h-11 items-center justify-center text-[14px] font-semibold text-accent">
+      <Link href="/demo" className="mt-5 flex h-11 items-center justify-center text-[14px] font-semibold text-accent">
         Just browsing? See Rich&apos;s demo shelves
       </Link>
     </Shell>
@@ -173,9 +180,7 @@ function Shell({ children }: { children: React.ReactNode }) {
   // -mb cancels the space the layout keeps for the phone tab bar, which this page hides
   return (
     <main className="mx-auto -mb-[84px] flex min-h-dvh w-full max-w-[440px] flex-col justify-center px-5 pb-10 pt-14 lg:mb-0 lg:pt-10">
-      <Link href="/" className="mb-8 w-fit font-serif text-[24px] font-semibold tracking-tight">
-        Greatreadz
-      </Link>
+      <p className="mb-8 font-serif text-[24px] font-semibold tracking-tight">Greatreadz</p>
       {children}
     </main>
   );

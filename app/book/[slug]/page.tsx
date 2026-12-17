@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { HomeLink } from "@/components/Navigation";
 import { notFound } from "next/navigation";
 import { BookActions } from "@/components/book/BookActions";
 import { GetIt } from "@/components/book/GetIt";
@@ -69,10 +70,10 @@ export default async function BookPage({ params }: { params: Promise<{ slug: str
 
       <div className="relative mx-auto max-w-[1216px] px-5 pb-12 lg:px-12">
         <div className="flex items-center justify-between pt-12 lg:pt-9">
-          <Link href="/" className="-ml-2 flex h-11 items-center gap-2 px-2 text-[14px] font-semibold">
+          <HomeLink className="-ml-2 flex h-11 items-center gap-2 px-2 text-[14px] font-semibold">
             <BackIcon size={20} />
             <span className="hidden lg:inline">Back</span>
-          </Link>
+          </HomeLink>
           <ShareButton
             title={`${book.title} · Greatreadz`}
             className="flex h-11 min-w-11 items-center justify-center px-2 text-[12px] font-semibold text-accent lg:hidden"

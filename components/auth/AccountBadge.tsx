@@ -14,7 +14,7 @@ export function AccountBadge({ variant }: { variant: "sidebar" | "header" }) {
     if (signedIn)
       return (
         <Link
-          href="/login"
+          href="/"
           aria-label={`Account: ${user.email}`}
           className="flex h-11 w-11 items-center justify-center rounded-full bg-accent-soft text-[16px] font-semibold text-accent"
         >
@@ -23,7 +23,7 @@ export function AccountBadge({ variant }: { variant: "sidebar" | "header" }) {
       );
     if (!enabled || status === "loading") return null;
     return (
-      <Link href="/login" className="flex h-10 shrink-0 items-center whitespace-nowrap rounded-full bg-accent px-4 text-[14px] font-semibold text-on-accent">
+      <Link href="/" className="flex h-10 shrink-0 items-center whitespace-nowrap rounded-full bg-accent px-4 text-[14px] font-semibold text-on-accent">
         Sign up
       </Link>
     );
@@ -64,12 +64,12 @@ export function AccountActions() {
   return (
     <div className="mt-3 px-2.5">
       <Link
-        href="/login"
+        href="/"
         className="flex h-10 items-center justify-center rounded-full bg-accent text-[13px] font-semibold text-on-accent transition-transform active:scale-[0.98]"
       >
         Start your own shelf
       </Link>
-      <Link href="/login?mode=signin" className="mt-1 flex h-9 items-center justify-center text-[12px] font-semibold text-muted hover:text-ink">
+      <Link href="/?mode=signin" className="mt-1 flex h-9 items-center justify-center text-[12px] font-semibold text-muted hover:text-ink">
         Already testing? Sign in
       </Link>
     </div>

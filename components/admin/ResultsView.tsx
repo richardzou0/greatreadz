@@ -40,7 +40,7 @@ export function ResultsView() {
     return (
       <Page>
         <p className="text-[15px] text-muted">This page is private.</p>
-        <Link href="/login?mode=signin" className="mt-4 inline-flex h-11 items-center rounded-full bg-accent px-5 text-[14px] font-semibold text-on-accent">
+        <Link href="/?mode=signin" className="mt-4 inline-flex h-11 items-center rounded-full bg-accent px-5 text-[14px] font-semibold text-on-accent">
           Sign in
         </Link>
       </Page>

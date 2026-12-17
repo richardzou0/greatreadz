@@ -5,31 +5,45 @@ import { usePathname } from "next/navigation";
 import { BooksIcon, CompassIcon, HomeIcon, PeopleIcon, SearchIcon } from "./Icons";
 import { SearchField, useSearch } from "./search/SearchPanel";
 import { AccountActions, AccountBadge } from "./auth/AccountBadge";
+import { useAuth } from "./AuthProvider";
 import { ThemeToggle } from "./ThemeToggle";
 
 const NAV = [
-  { href: "/", label: "Home", Icon: HomeIcon },
+  { href: "/home", label: "Home", Icon: HomeIcon },
   { href: "/my-books", label: "My shelf", Icon: BooksIcon },
   { href: "/discover", label: "Discover", Icon: CompassIcon },
   { href: "/community", label: "Community", Icon: PeopleIcon },
 ];
 
-// Book pages count as part of Home, like in the phone designs.
+// Book pages and the demo count as part of Home, like in the phone designs.
 function useActive() {
   const path = usePathname();
-  return (href: string) => (href === "/" ? path === "/" || path.startsWith("/book") : path.startsWith(href));
+  return (href: string) =>
+    href === "/home" ? ["/home", "/demo"].includes(path) || path.startsWith("/book") : path.startsWith(href);
+}
+
+/** Home for signed-in readers, Rich's demo for guests. */
+export function useHomeHref() {
+  const { status } = useAuth();
+  return status === "signed-in" ? "/home" : "/demo";
 }
 
 // The sign-in page stands on its own, without the sidebar or tab bar
-const useOnLogin = () => usePathname() === "/login";
+const useOnLogin = () => usePathname() === "/";
+
+/** A link to Home that works for guests and signed-in readers alike. */
+export function HomeLink(props: Omit<React.ComponentProps<typeof Link>, "href">) {
+  return <Link href={useHomeHref()} {...props} />;
+}
 
 /** Left column on laptops and desktops. */
 export function Sidebar() {
   const isActive = useActive();
+  const home = useHomeHref();
   if (useOnLogin()) return null;
   return (
     <aside className="sticky top-0 hidden h-dvh w-56 shrink-0 flex-col border-r border-line bg-surface px-[18px] pb-7 pt-11 lg:flex">
-      <Link href="/" className="px-2.5 font-serif text-[24px] font-semibold leading-none tracking-tight">
+      <Link href={home} className="px-2.5 font-serif text-[24px] font-semibold leading-none tracking-tight">
         Greatreadz
       </Link>
 
@@ -43,7 +57,7 @@ export function Sidebar() {
           return (
             <Link
               key={href}
-              href={href}
+              href={href === "/home" ? home : href}
               aria-current={active ? "page" : undefined}
               className={`flex h-11 items-center gap-3 rounded-xl px-3 text-[15px] transition-colors ${
                 active ? "bg-accent-soft font-semibold text-accent" : "font-medium hover:bg-accent-soft/60"
@@ -79,13 +93,14 @@ export function Sidebar() {
 export function BottomNav() {
   const isActive = useActive();
   const { open } = useSearch();
+  const home = useHomeHref();
   if (useOnLogin()) return null;
   const tab = (active: boolean) =>
     `flex flex-col items-center gap-1.5 pt-3 text-[11px] transition-colors ${active ? "font-semibold text-accent" : "font-medium text-muted"}`;
   const links = NAV.map(({ href, label, Icon }) => {
     const active = isActive(href);
     return (
-      <Link key={href} href={href} aria-current={active ? "page" : undefined} className={tab(active)}>
+      <Link key={href} href={href === "/home" ? home : href} aria-current={active ? "page" : undefined} className={tab(active)}>
         <Icon size={22} className={active ? "" : "text-ink"} />
         {label}
       </Link>
