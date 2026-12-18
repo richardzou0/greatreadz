@@ -9,6 +9,7 @@ import { CheckIcon, ChevronRightIcon, PlusIcon, StarSmall } from "../Icons";
 import { ProgressBar } from "../ProgressBar";
 import { useReading, useSummary } from "../ReadingProvider";
 import { useIsDemo } from "../DemoOnly";
+import { FriendsFeed } from "./FriendsFeed";
 import { ThemeToggle } from "../ThemeToggle";
 import { Eyebrow, PageTitle } from "../ui";
 
@@ -21,18 +22,12 @@ export function CommunityView() {
   const demo = useIsDemo();
   const feed = only ? activity.filter((a) => a.friend === only) : activity;
 
-  // The friends, clubs and feed below are sample content, so signed-in testers start empty
+  // The friends, clubs and feed below are sample content; signed-in testers see the people they follow
   if (!demo)
     return (
       <main className="mx-auto max-w-[1216px] px-5 pb-12 pt-14 lg:px-12 lg:pt-10">
         <PageTitle right={<ThemeToggle className="lg:hidden" />}>Community</PageTitle>
-        <p className="mt-6 text-[15px] text-muted">No friends here yet.</p>
-        <Link
-          href="/profile#find"
-          className="mt-4 inline-flex h-11 items-center rounded-full bg-accent px-5 text-[14px] font-semibold text-on-accent"
-        >
-          Find friends
-        </Link>
+        <FriendsFeed />
       </main>
     );
 
