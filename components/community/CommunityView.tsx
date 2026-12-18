@@ -27,6 +27,12 @@ export function CommunityView() {
       <main className="mx-auto max-w-[1216px] px-5 pb-12 pt-14 lg:px-12 lg:pt-10">
         <PageTitle right={<ThemeToggle className="lg:hidden" />}>Community</PageTitle>
         <p className="mt-6 text-[15px] text-muted">No friends here yet.</p>
+        <Link
+          href="/profile#find"
+          className="mt-4 inline-flex h-11 items-center rounded-full bg-accent px-5 text-[14px] font-semibold text-on-accent"
+        >
+          Find friends
+        </Link>
       </main>
     );
 

@@ -21,7 +21,7 @@ type AuthCtx = {
 const AuthContext = createContext<AuthCtx | null>(null);
 
 // Plain-English versions of Supabase's error messages
-function friendly(message: string) {
+export function friendly(message: string) {
   const m = message.toLowerCase();
   if (m.includes("invalid login")) return "That email and password don't match.";
   if (m.includes("already registered") || m.includes("already been registered")) return "There's already an account with that email. Try signing in.";

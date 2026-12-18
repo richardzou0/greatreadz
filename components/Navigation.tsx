@@ -2,30 +2,30 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BooksIcon, CompassIcon, HomeIcon, PeopleIcon, SearchIcon } from "./Icons";
+import { BooksIcon, CompassIcon, PeopleIcon, PersonIcon, SearchIcon } from "./Icons";
 import { SearchField, useSearch } from "./search/SearchPanel";
 import { AccountActions, AccountBadge } from "./auth/AccountBadge";
 import { useAuth } from "./AuthProvider";
 import { ThemeToggle } from "./ThemeToggle";
 
 const NAV = [
-  { href: "/home", label: "Home", Icon: HomeIcon },
   { href: "/my-books", label: "My shelf", Icon: BooksIcon },
   { href: "/discover", label: "Discover", Icon: CompassIcon },
   { href: "/community", label: "Community", Icon: PeopleIcon },
+  { href: "/profile", label: "Profile", Icon: PersonIcon },
 ];
 
-// Book pages and the demo count as part of Home, like in the phone designs.
+// The shelves are home: the demo and book pages count as part of My shelf.
 function useActive() {
   const path = usePathname();
   return (href: string) =>
-    href === "/home" ? ["/home", "/demo"].includes(path) || path.startsWith("/book") : path.startsWith(href);
+    href === "/my-books" ? ["/my-books", "/demo"].includes(path) || path.startsWith("/book") : path.startsWith(href);
 }
 
-/** Home for signed-in readers, Rich's demo for guests. */
+/** The shelves: your own when signed in, Rich's demo for guests. */
 export function useHomeHref() {
   const { status } = useAuth();
-  return status === "signed-in" ? "/home" : "/demo";
+  return status === "signed-in" ? "/my-books" : "/demo";
 }
 
 // The sign-in page stands on its own, without the sidebar or tab bar
@@ -57,7 +57,7 @@ export function Sidebar() {
           return (
             <Link
               key={href}
-              href={href === "/home" ? home : href}
+              href={href === "/my-books" ? home : href}
               aria-current={active ? "page" : undefined}
               className={`flex h-11 items-center gap-3 rounded-xl px-3 text-[15px] transition-colors ${
                 active ? "bg-accent-soft font-semibold text-accent" : "font-medium hover:bg-accent-soft/60"
@@ -100,7 +100,7 @@ export function BottomNav() {
   const links = NAV.map(({ href, label, Icon }) => {
     const active = isActive(href);
     return (
-      <Link key={href} href={href === "/home" ? home : href} aria-current={active ? "page" : undefined} className={tab(active)}>
+      <Link key={href} href={href === "/my-books" ? home : href} aria-current={active ? "page" : undefined} className={tab(active)}>
         <Icon size={22} className={active ? "" : "text-ink"} />
         {label}
       </Link>

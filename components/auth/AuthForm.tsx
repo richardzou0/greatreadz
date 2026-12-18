@@ -23,7 +23,7 @@ export function AuthForm() {
 
   // Already signed in when arriving: skip the form
   useEffect(() => {
-    if (status === "signed-in" && !submitted.current) router.replace("/home");
+    if (status === "signed-in" && !submitted.current) router.replace("/my-books");
   }, [status, router]);
 
   const submit = async (e: React.FormEvent) => {
@@ -42,7 +42,7 @@ export function AuthForm() {
     if ("needsConfirmation" in result && result.needsConfirmation) {
       return setNotice("Your account was created, but it needs confirming before you can sign in. Ask Rich to confirm it.");
     }
-    router.push(mode === "signup" ? "/my-books" : "/home");
+    router.push("/my-books");
   };
 
   if (status === "signed-in" && user) {
