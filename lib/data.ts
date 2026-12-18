@@ -347,8 +347,8 @@ export const shelfBooks: Record<ShelfKey, string[]> = {
 
 export const shelves: { key: ShelfKey; label: string; count: number }[] = [
   { key: "reading", label: "Reading", count: shelfBooks.reading.length },
-  { key: "want", label: "Want to read", count: shelfBooks.want.length },
   { key: "read", label: "Read", count: shelfBooks.read.length },
+  { key: "want", label: "Want to read", count: shelfBooks.want.length },
   { key: "dnf", label: "Didn’t finish", count: shelfBooks.dnf.length },
 ];
 

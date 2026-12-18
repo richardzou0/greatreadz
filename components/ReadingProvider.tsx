@@ -17,11 +17,11 @@ import type { Vibes } from "@/lib/vibes";
 import { isExternal } from "@/lib/openlibrary";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "./AuthProvider";
-import { LogSheet } from "./LogSheet";
+import { LogSheet, todayISO } from "./LogSheet";
 
 export type Status = "reading" | "finished" | "dnf";
 export type Shelf = ShelfKey | null;
-export type Log = { slug: string; page: number; status: Status; rating: number; note: string; vibes?: Vibes };
+export type Log = { slug: string; page: number; status: Status; rating: number; note: string; vibes?: Vibes; finished?: string | null };
 
 type Ctx = {
   /** "demo": a guest looking at Rich's shelves. "account": a signed-in reader's own shelves. */
@@ -70,7 +70,7 @@ const emptyShelves: Record<string, Shelf> = Object.fromEntries(Object.keys(books
 const blankLog = (slug: string): Log => ({ slug, page: 0, status: "reading", rating: 0, note: "" });
 const statusFor = (shelf: ShelfKey): Status => (shelf === "read" ? "finished" : shelf === "dnf" ? "dnf" : "reading");
 
-type Row = { slug: string; shelf: ShelfKey; page: number; rating: number; note: string; vibes: Vibes | null; book: BookSnapshot | null };
+type Row = { slug: string; shelf: ShelfKey; page: number; rating: number; note: string; vibes: Vibes | null; finished: string | null; book: BookSnapshot | null };
 
 // Keeps progress, ratings and shelves for every book in one place,
 // so the log sheet, home page, book pages and My shelf all stay in step.
@@ -97,7 +97,7 @@ export function ReadingProvider({ children }: { children: React.ReactNode }) {
       setLoading(true);
       let cancelled = false;
       Promise.all([
-        sb.from("shelf_books").select("slug, shelf, page, rating, note, vibes, book"),
+        sb.from("shelf_books").select("slug, shelf, page, rating, note, vibes, finished, book"),
         sb.from("user_settings").select("goal").maybeSingle(),
       ]).then(([shelfRes, settingsRes]) => {
         if (cancelled) return;
@@ -111,7 +111,7 @@ export function ReadingProvider({ children }: { children: React.ReactNode }) {
           Object.fromEntries(
             rows.map((r) => [
               r.slug,
-              { slug: r.slug, page: r.page, status: statusFor(r.shelf), rating: Number(r.rating), note: r.note, vibes: r.vibes ?? {} },
+              { slug: r.slug, page: r.page, status: statusFor(r.shelf), rating: Number(r.rating), note: r.note, vibes: r.vibes ?? {}, finished: r.finished },
             ])
           )
         );
@@ -171,6 +171,7 @@ export function ReadingProvider({ children }: { children: React.ReactNode }) {
             rating: log?.rating ?? 0,
             note: log?.note ?? "",
             vibes: log?.vibes ?? {},
+            finished: shelf === "read" ? (log?.finished ?? null) : null,
             book: isExternal(slug) && getBook(slug) ? snapshotOf(getBook(slug)) : null,
             updated_at: new Date().toISOString(),
           },
@@ -243,7 +244,12 @@ export function ReadingProvider({ children }: { children: React.ReactNode }) {
         <LogSheet
           key={open.slug}
           slug={open.slug}
-          initial={{ ...(logs[open.slug] ?? blankLog(open.slug)), ...(open.status && { status: open.status }) }}
+          initial={{
+            ...(logs[open.slug] ?? blankLog(open.slug)),
+            ...(open.status && { status: open.status }),
+            // Marking a book finished starts its date at today
+            ...(open.status === "finished" && logs[open.slug]?.status !== "finished" && { finished: todayISO() }),
+          }}
           onClose={() => setOpen(null)}
           onSave={(next) => {
             saveLog(next);

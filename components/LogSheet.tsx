@@ -45,6 +45,12 @@ export function LogSheet({
   const [rating, setRating] = useState(initial.rating);
   const [note, setNote] = useState(() => initial.note || readDraft(slug));
   const [vibes, setVibes] = useState<Vibes>(initial.vibes ?? {});
+  // When it was finished: "2026-03-14", "2026-03", "2026" or "unknown"
+  const [finished, setFinished] = useState<string | null>(initial.finished ?? null);
+  const pickStatus = (next: Status) => {
+    setStatus(next);
+    if (next === "finished" && !finished) setFinished(todayISO());
+  };
   const [draftSaved, setDraftSaved] = useState(false);
   const [popped, setPopped] = useState<number | null>(null);
   // What's in the page box while typing (it can be empty mid-edit)
@@ -101,7 +107,7 @@ export function LogSheet({
     try {
       localStorage.removeItem(draftKey(slug));
     } catch {}
-    onSave({ slug, page: shownPage, status, rating, note, vibes });
+    onSave({ slug, page: shownPage, status, rating, note, vibes, finished: status === "finished" ? finished : null });
   };
 
   const nudge = (d: number) => {
@@ -168,7 +174,7 @@ export function LogSheet({
                   key={s.key}
                   role="radio"
                   aria-checked={status === s.key}
-                  onClick={() => setStatus(s.key)}
+                  onClick={() => pickStatus(s.key)}
                   className={`relative z-10 h-11 rounded-[20px] text-[14px] font-semibold transition-colors ${
                     status === s.key ? "text-on-accent" : "text-muted hover:text-ink"
                   }`}
@@ -178,43 +184,49 @@ export function LogSheet({
               ))}
             </div>
 
-            <p className="mt-6 text-[12px] font-semibold uppercase tracking-[0.08em] text-muted lg:mt-9">
-              {status === "dnf" ? "Where did you stop?" : status === "finished" ? "All done" : "Where are you?"}
-            </p>
-            <div className="mt-2 flex items-center justify-between">
-              <StepButton label="−10" onClick={() => nudge(-10)} />
-              <label className="flex flex-col items-center text-center">
-                <span className="text-[12px] font-semibold uppercase tracking-[0.08em] text-muted">Page</span>
-                <input
-                  type="number"
-                  inputMode="numeric"
-                  min={0}
-                  max={pages}
-                  value={pageDraft ?? String(shownPage)}
-                  onFocus={(e) => e.target.select()}
-                  onChange={(e) => {
-                    setPageDraft(e.target.value);
-                    if (e.target.value !== "") goTo(Math.round(Number(e.target.value)));
+            {status === "finished" ? (
+              <FinishedDate value={finished} onChange={setFinished} />
+            ) : (
+              <>
+                <p className="mt-6 text-[12px] font-semibold uppercase tracking-[0.08em] text-muted lg:mt-9">
+                  {status === "dnf" ? "Where did you stop?" : "Where are you?"}
+                </p>
+                <div className="mt-2 flex items-center justify-between">
+                  <StepButton label="−10" onClick={() => nudge(-10)} />
+                  <label className="flex flex-col items-center text-center">
+                    <span className="text-[12px] font-semibold uppercase tracking-[0.08em] text-muted">Page</span>
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      min={0}
+                      max={pages}
+                      value={pageDraft ?? String(shownPage)}
+                      onFocus={(e) => e.target.select()}
+                      onChange={(e) => {
+                        setPageDraft(e.target.value);
+                        if (e.target.value !== "") goTo(Math.round(Number(e.target.value)));
+                      }}
+                      onBlur={() => setPageDraft(null)}
+                      aria-label={`Page you're on, out of ${pages}`}
+                      className="mt-1 w-[136px] rounded-[14px] border border-dashed border-line bg-transparent py-1 text-center font-serif text-[44px] font-medium leading-none tabular-nums transition-colors hover:border-accent/60 focus:border-solid focus:border-accent focus:outline-none lg:text-[52px] [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                    />
+                    <span className="mt-1.5 text-[13px] text-muted">
+                      of {pages} pages · {pct}%
+                    </span>
+                  </label>
+                  <StepButton label="+10" onClick={() => nudge(10)} />
+                </div>
+                <ProgressBar value={pct} className="mt-3" />
+                <ChapterPicker
+                  book={book}
+                  page={shownPage}
+                  onPick={(p) => {
+                    setPageDraft(null);
+                    goTo(p);
                   }}
-                  onBlur={() => setPageDraft(null)}
-                  aria-label={`Page you're on, out of ${pages}`}
-                  className="mt-1 w-[136px] rounded-[14px] border border-dashed border-line bg-transparent py-1 text-center font-serif text-[44px] font-medium leading-none tabular-nums transition-colors hover:border-accent/60 focus:border-solid focus:border-accent focus:outline-none lg:text-[52px] [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                 />
-                <span className="mt-1.5 text-[13px] text-muted">
-                  of {pages} pages · {pct}%
-                </span>
-              </label>
-              <StepButton label="+10" onClick={() => nudge(10)} />
-            </div>
-            <ProgressBar value={pct} className="mt-3" />
-            <ChapterPicker
-              book={book}
-              page={shownPage}
-              onPick={(p) => {
-                setPageDraft(null);
-                goTo(p);
-              }}
-            />
+              </>
+            )}
           </div>
 
           {/* Right: rating + note */}
@@ -259,8 +271,8 @@ export function LogSheet({
 
             <VibeRatings vibes={vibes} onChange={setVibes} />
 
-            <label htmlFor="quick-thoughts" className="mt-6 block text-[12px] font-semibold uppercase tracking-[0.08em] text-muted">
-              Quick thoughts <span className="font-medium normal-case tracking-normal">(optional)</span>
+            <label htmlFor="quick-thoughts" className="mt-6 block text-[15px] font-semibold">
+              What did you think?
             </label>
             <textarea
               id="quick-thoughts"
@@ -269,7 +281,6 @@ export function LogSheet({
                 setNote(e.target.value);
                 setDraftSaved(false);
               }}
-              placeholder="What did you think?"
               className="mt-2 h-[84px] w-full resize-none rounded-[14px] border border-line bg-surface px-4 py-3 text-[15px] placeholder:text-muted focus:border-accent focus:outline-none lg:h-[120px]"
             />
             <p className="mt-2 flex min-h-5 items-center gap-2 text-[12px] text-muted" aria-live="polite">
@@ -438,34 +449,20 @@ function ChapterPicker({ book, page, onPick }: { book: Book; page: number; onPic
   );
 }
 
-/** Optional emoji ratings (spice, tears, twists…), 0–5 in quarters. */
+/** Emoji ratings asked as questions (spice, tears, twists…), 0–5 in quarters. */
 function VibeRatings({ vibes, onChange }: { vibes: Vibes; onChange: (v: Vibes) => void }) {
-  const [open, setOpen] = useState(() => Object.values(vibes).some(Boolean));
-
   return (
-    <div className="mt-5">
-      <button
-        onClick={() => setOpen((o) => !o)}
-        aria-expanded={open}
-        className="flex h-9 items-center gap-1.5 text-[13px] font-semibold text-accent"
-      >
-        More ratings
-        <ChevronDownIcon size={16} className={`transition-transform ${open ? "rotate-180" : ""}`} />
-      </button>
-      {open && (
-        <ul className="animate-fade-in mt-1 space-y-1">
-          {VIBES.map(({ key, label, emoji }) => (
-            <VibeRow
-              key={key}
-              label={label}
-              emoji={emoji}
-              level={vibes[key] ?? 0}
-              onChange={(level) => onChange({ ...vibes, [key]: level })}
-            />
-          ))}
-        </ul>
-      )}
-    </div>
+    <ul className="mt-6 space-y-1">
+      {VIBES.map(({ key, question, emoji }) => (
+        <VibeRow
+          key={key}
+          label={question}
+          emoji={emoji}
+          level={vibes[key] ?? 0}
+          onChange={(level) => onChange({ ...vibes, [key]: level })}
+        />
+      ))}
+    </ul>
   );
 }
 
@@ -493,8 +490,8 @@ function VibeRow({ label, emoji, level, onChange }: { label: string; emoji: stri
 
   return (
     <li className="flex items-center justify-between gap-3">
-      <span className="text-[14px] font-semibold">{label}</span>
-      <span className="flex items-center gap-1">
+      <span className="text-[14px] font-semibold leading-snug">{label}</span>
+      <span className="flex shrink-0 items-center gap-1">
         <span className="w-9 text-right text-[13px] font-semibold tabular-nums text-muted">{level > 0 && level}</span>
         <div
           ref={rowRef}
@@ -544,5 +541,100 @@ function VibeRow({ label, emoji, level, onChange }: { label: string; emoji: stri
         </div>
       </span>
     </li>
+  );
+}
+
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const pad = (n: number) => String(n).padStart(2, "0");
+
+/** Today in the reader's own time zone, as "2026-12-17". */
+export function todayISO() {
+  const d = new Date();
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+type Precision = "day" | "month" | "year" | "unknown";
+const PRECISIONS: { key: Precision; label: string }[] = [
+  { key: "day", label: "Full date" },
+  { key: "month", label: "Month" },
+  { key: "year", label: "Year" },
+  { key: "unknown", label: "Don’t remember" },
+];
+
+/** Date finished, as exact as the reader remembers. */
+function FinishedDate({ value, onChange }: { value: string | null; onChange: (v: string | null) => void }) {
+  const precision: Precision | null =
+    value === null ? null : value === "unknown" ? "unknown" : value.length === 4 ? "year" : value.length === 7 ? "month" : "day";
+  // Keep the last picked parts, so switching Full date → Year → Full date doesn't lose the day
+  const [parts, setParts] = useState(() => {
+    const [y, m, d] = (value && value !== "unknown" ? value : todayISO()).split("-").map(Number);
+    const [ty, tm, td] = todayISO().split("-").map(Number);
+    return { y, m: m ?? tm, d: d ?? td, ty };
+  });
+  const { y, m, d } = parts;
+  const daysInMonth = new Date(y, m, 0).getDate();
+
+  const emit = (p: Precision, next = parts) => {
+    const day = Math.min(next.d, new Date(next.y, next.m, 0).getDate());
+    onChange(p === "unknown" ? "unknown" : p === "year" ? `${next.y}` : p === "month" ? `${next.y}-${pad(next.m)}` : `${next.y}-${pad(next.m)}-${pad(day)}`);
+  };
+  const update = (change: Partial<typeof parts>) => {
+    const next = { ...parts, ...change };
+    setParts(next);
+    emit(precision && precision !== "unknown" ? precision : "day", next);
+  };
+
+  const select =
+    "h-11 rounded-[14px] border border-line bg-surface px-3 text-[15px] font-medium focus:border-accent focus:outline-none";
+  const years = Array.from({ length: parts.ty - 1939 }, (_, i) => parts.ty - i);
+
+  return (
+    <div className="mt-6 lg:mt-9">
+      <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-muted">Date finished</p>
+      <div role="radiogroup" aria-label="How exact" className="mt-2 flex flex-wrap gap-2">
+        {PRECISIONS.map((p) => (
+          <button
+            key={p.key}
+            role="radio"
+            aria-checked={precision === p.key}
+            onClick={() => emit(p.key)}
+            className={`h-9 rounded-full border px-3.5 text-[13px] font-semibold transition-colors ${
+              precision === p.key ? "border-accent bg-accent text-on-accent" : "border-line bg-surface text-muted hover:text-ink"
+            }`}
+          >
+            {p.label}
+          </button>
+        ))}
+      </div>
+      {precision && precision !== "unknown" && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {precision !== "year" && (
+            <select aria-label="Month" value={m} onChange={(e) => update({ m: Number(e.target.value) })} className={select}>
+              {MONTHS.map((name, i) => (
+                <option key={name} value={i + 1}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          )}
+          {precision === "day" && (
+            <select aria-label="Day" value={Math.min(d, daysInMonth)} onChange={(e) => update({ d: Number(e.target.value) })} className={select}>
+              {Array.from({ length: daysInMonth }, (_, i) => (
+                <option key={i} value={i + 1}>
+                  {i + 1}
+                </option>
+              ))}
+            </select>
+          )}
+          <select aria-label="Year" value={y} onChange={(e) => update({ y: Number(e.target.value) })} className={select}>
+            {years.map((yr) => (
+              <option key={yr} value={yr}>
+                {yr}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+    </div>
   );
 }
