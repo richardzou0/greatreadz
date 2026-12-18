@@ -11,6 +11,7 @@ import { TrackRecommendation } from "../TrackRecommendation";
 import { ShelfReveal } from "../ShelfReveal";
 import { ShelfBook } from "../ShelfBook";
 import { ThemeToggle } from "../ThemeToggle";
+import { DemoOnly } from "../DemoOnly";
 import { Eyebrow, PageTitle } from "../ui";
 
 const COMMUNITY = [
@@ -146,43 +147,46 @@ export function DiscoverView() {
         {genre && <GenreBooks genre={genre} />}
       </section>
 
-      <section className="mt-6 lg:mt-10">
-        <div className="flex items-center justify-between">
-          <Eyebrow>Your community</Eyebrow>
-          <Link href="/community" className="flex h-9 items-center gap-1 text-[13px] font-semibold text-accent">
-            Open Community
-            <ChevronRightIcon size={14} />
+      {/* Sample clubs and friends: demo only */}
+      <DemoOnly>
+        <section className="mt-6 lg:mt-10">
+          <div className="flex items-center justify-between">
+            <Eyebrow>Your community</Eyebrow>
+            <Link href="/community" className="flex h-9 items-center gap-1 text-[13px] font-semibold text-accent">
+              Open Community
+              <ChevronRightIcon size={14} />
+            </Link>
+          </div>
+          {/* Phone: the one thing happening now */}
+          <Link href="/community#clubs" className="mt-2.5 flex items-center gap-3.5 rounded-2xl border border-line bg-surface p-3.5 lg:hidden">
+            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-accent-soft text-accent">
+              <PeopleIcon size={20} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[15px] font-semibold">{COMMUNITY[0].title}</span>
+              <span className="block text-[13px] text-muted">{COMMUNITY[0].short}</span>
+            </span>
+            <ChevronRightIcon size={18} className="text-muted" />
           </Link>
-        </div>
-        {/* Phone: the one thing happening now */}
-        <Link href="/community#clubs" className="mt-2.5 flex items-center gap-3.5 rounded-2xl border border-line bg-surface p-3.5 lg:hidden">
-          <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-accent-soft text-accent">
-            <PeopleIcon size={20} />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-[15px] font-semibold">{COMMUNITY[0].title}</span>
-            <span className="block text-[13px] text-muted">{COMMUNITY[0].short}</span>
-          </span>
-          <ChevronRightIcon size={18} className="text-muted" />
-        </Link>
-        {/* Desktop: all three */}
-        <ul className="mt-3.5 hidden grid-cols-3 gap-4 lg:grid xl:max-w-[836px]">
-          {COMMUNITY.map(({ Icon, title, text, href }) => (
-            <li key={title}>
-              <Link
-                href={href}
-                className="block h-full rounded-[20px] border border-line bg-surface p-5 transition-all hover:-translate-y-0.5 hover:border-accent/40"
-              >
-                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-accent-soft text-accent">
-                  <Icon size={20} />
-                </span>
-                <span className="mt-4 block text-[16px] font-semibold">{title}</span>
-                <span className="mt-2 block text-[14px] leading-[1.5] text-muted">{text}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
+          {/* Desktop: all three */}
+          <ul className="mt-3.5 hidden grid-cols-3 gap-4 lg:grid xl:max-w-[836px]">
+            {COMMUNITY.map(({ Icon, title, text, href }) => (
+              <li key={title}>
+                <Link
+                  href={href}
+                  className="block h-full rounded-[20px] border border-line bg-surface p-5 transition-all hover:-translate-y-0.5 hover:border-accent/40"
+                >
+                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-accent-soft text-accent">
+                    <Icon size={20} />
+                  </span>
+                  <span className="mt-4 block text-[16px] font-semibold">{title}</span>
+                  <span className="mt-2 block text-[14px] leading-[1.5] text-muted">{text}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </DemoOnly>
     </main>
   );
 }

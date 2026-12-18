@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { HomeLink } from "@/components/Navigation";
+import { DemoOnly } from "@/components/DemoOnly";
 import { notFound } from "next/navigation";
 import { BookActions } from "@/components/book/BookActions";
 import { GetIt } from "@/components/book/GetIt";
@@ -48,6 +49,13 @@ export default async function BookPage({ params }: { params: Promise<{ slug: str
   const friendsAvg = reviews.length ? reviews.reduce((a, r) => a + r.rating, 0) / reviews.length : null;
   const c = book.community;
   const lovedPct = c ? c.bars[0] + c.bars[1] : 0;
+  const readersLine = c ? (
+    <>
+      <span className="font-semibold text-ink">{c.avg.toFixed(1)}</span> from {c.count} readers
+    </>
+  ) : (
+    "No ratings yet"
+  );
   const similar = similarTo(book, 6);
   const inSeries = seriesOf(book);
   // "Book 3 of 6 in Red Rising ›", linking to the whole series
@@ -129,15 +137,11 @@ export default async function BookPage({ params }: { params: Promise<{ slug: str
                 variant="desktop"
                 fallback={
                   friendsAvg ? (
-                    <>
+                    <DemoOnly otherwise={readersLine}>
                       <span className="font-semibold text-ink">{friendsAvg.toFixed(1)}</span> from {reviews.length} friends
-                    </>
-                  ) : c ? (
-                    <>
-                      <span className="font-semibold text-ink">{c.avg.toFixed(1)}</span> from {c.count} readers
-                    </>
+                    </DemoOnly>
                   ) : (
-                    "No ratings yet"
+                    readersLine
                   )
                 }
               />
@@ -176,40 +180,45 @@ export default async function BookPage({ params }: { params: Promise<{ slug: str
                     "Too few ratings to summarise yet."
                   )}{" "}
                   {reviews.length > 0 && (
-                    <a href="#reviews" className="font-semibold text-accent">
-                      Read reviews
-                    </a>
+                    <DemoOnly>
+                      <a href="#reviews" className="font-semibold text-accent">
+                        Read reviews
+                      </a>
+                    </DemoOnly>
                   )}
                 </p>
               </div>
             </div>
 
+            {/* Sample friends' reviews: demo only */}
             {reviews.length > 0 && (
-              <section id="reviews" className="mt-8 lg:mt-9" aria-labelledby="follow">
-                <div className="flex items-baseline justify-between">
-                  <Eyebrow>
-                    <span id="follow">From people you follow</span>
-                  </Eyebrow>
-                  <a href="#reviews" className="text-[14px] font-semibold text-accent">
-                    All {reviews.length}
-                  </a>
-                </div>
-                <ul className="mt-3 grid gap-3.5 lg:grid-cols-2">
-                  {reviews.slice(0, 2).map((r) => (
-                    <li key={r.name} className="flex gap-3 rounded-2xl border border-line bg-surface p-4 lg:p-5">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent-soft text-[14px] font-semibold text-accent">
-                        {r.initial}
-                      </span>
-                      <div className="pt-1">
-                        <p className="text-[14px]">
-                          <span className="font-semibold">{r.name}</span> <span className="font-medium text-muted">rated it {r.rating}</span>
-                        </p>
-                        <p className="mt-1 text-[15px] leading-[1.5]">{r.text}</p>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              </section>
+              <DemoOnly>
+                <section id="reviews" className="mt-8 lg:mt-9" aria-labelledby="follow">
+                  <div className="flex items-baseline justify-between">
+                    <Eyebrow>
+                      <span id="follow">From people you follow</span>
+                    </Eyebrow>
+                    <a href="#reviews" className="text-[14px] font-semibold text-accent">
+                      All {reviews.length}
+                    </a>
+                  </div>
+                  <ul className="mt-3 grid gap-3.5 lg:grid-cols-2">
+                    {reviews.slice(0, 2).map((r) => (
+                      <li key={r.name} className="flex gap-3 rounded-2xl border border-line bg-surface p-4 lg:p-5">
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent-soft text-[14px] font-semibold text-accent">
+                          {r.initial}
+                        </span>
+                        <div className="pt-1">
+                          <p className="text-[14px]">
+                            <span className="font-semibold">{r.name}</span> <span className="font-medium text-muted">rated it {r.rating}</span>
+                          </p>
+                          <p className="mt-1 text-[15px] leading-[1.5]">{r.text}</p>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              </DemoOnly>
             )}
 
             <section className="mt-8 lg:mt-9" aria-labelledby="similar">

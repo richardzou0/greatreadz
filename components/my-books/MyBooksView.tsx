@@ -23,6 +23,7 @@ import {
 } from "../Icons";
 import { ProgressBar } from "../ProgressBar";
 import { useReading, useSummary } from "../ReadingProvider";
+import { useIsDemo } from "../DemoOnly";
 import { ThemeToggle } from "../ThemeToggle";
 import { clearGlide, foldShelves, glideSpines, measureSpines, replayShelves } from "../useShelfReveal";
 import { Eyebrow, PageTitle } from "../ui";
@@ -446,7 +447,11 @@ function StatsView({ onSeeRead }: { onSeeRead: () => void }) {
   const [editingGoal, setEditingGoal] = useState(false);
   const goalReached = challenge.read >= challenge.goal;
   const challengePct = Math.min(100, (challenge.read / challenge.goal) * 100);
-  const challengeLine = `${challenge.read} of ${challenge.goal} · ${ordinal(challengeRank)} of ${challengeFriends.length} friends`;
+  const demo = useIsDemo();
+  // The friends in the ranking are sample content, so only the demo shows it
+  const challengeLine = demo
+    ? `${challenge.read} of ${challenge.goal} · ${ordinal(challengeRank)} of ${challengeFriends.length} friends`
+    : `${challenge.read} of ${challenge.goal}`;
   const shareText = `My 2026 in reading on Greatreadz: ${stats.booksRead} books, ${formatPages(stats.pages)} pages, ${stats.avgRating.toFixed(1)}★ on average.`;
   const editGoal = (
     <button
@@ -611,28 +616,30 @@ function StatsView({ onSeeRead }: { onSeeRead: () => void }) {
       </div>
 
       <div className="mt-4 grid gap-4 lg:mt-7 lg:grid-cols-[minmax(0,553fr)_minmax(0,551fr)]">
-        <section className="hidden rounded-[20px] border border-line bg-surface p-6 lg:block">
-          <Eyebrow>Challenge with friends</Eyebrow>
-          <ol className="mt-3 space-y-3">
-            {challengeFriends.map((f, i) => (
-              <li key={f.name} className="flex items-center gap-4 text-[14px]">
-                <span className="w-3 font-semibold">{i + 1}</span>
-                <span className={`w-14 ${f.you ? "font-semibold" : ""}`}>
-                  {f.you ? "You" : f.name}
-                </span>
-                <ProgressBar
-                  value={(f.read / challenge.goal) * 100}
-                  height={8}
-                  className="flex-1"
-                  fill={f.you ? "var(--accent)" : "var(--taste-3)"}
-                />
-                <span className="w-14 whitespace-nowrap text-right tabular-nums text-muted">
-                  {f.read} / {challenge.goal}
-                </span>
-              </li>
-            ))}
-          </ol>
-        </section>
+        {demo && (
+          <section className="hidden rounded-[20px] border border-line bg-surface p-6 lg:block">
+            <Eyebrow>Challenge with friends</Eyebrow>
+            <ol className="mt-3 space-y-3">
+              {challengeFriends.map((f, i) => (
+                <li key={f.name} className="flex items-center gap-4 text-[14px]">
+                  <span className="w-3 font-semibold">{i + 1}</span>
+                  <span className={`w-14 ${f.you ? "font-semibold" : ""}`}>
+                    {f.you ? "You" : f.name}
+                  </span>
+                  <ProgressBar
+                    value={(f.read / challenge.goal) * 100}
+                    height={8}
+                    className="flex-1"
+                    fill={f.you ? "var(--accent)" : "var(--taste-3)"}
+                  />
+                  <span className="w-14 whitespace-nowrap text-right tabular-nums text-muted">
+                    {f.read} / {challenge.goal}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
 
         {achievement && (
           <Achievement title={achievement.title} text={achievement.text} shareText={shareText} />

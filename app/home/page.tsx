@@ -3,6 +3,7 @@ import { CurrentlyReading } from "@/components/home/CurrentlyReading";
 import { FriendsFinished } from "@/components/home/FriendsFinished";
 import { AccountBadge } from "@/components/auth/AccountBadge";
 import { ChallengeCard, FriendsActivity, Greeting, PickedForYou } from "@/components/home/HomeWidgets";
+import { DemoOnly } from "@/components/DemoOnly";
 import { Eyebrow } from "@/components/ui";
 
 // Home: a calm feed. What you're reading, what friends finished, one smart pick.
@@ -30,7 +31,9 @@ export default function Home() {
             <CurrentlyReading />
           </section>
 
-          <FriendsFinished />
+          <DemoOnly>
+            <FriendsFinished />
+          </DemoOnly>
 
           <section className="mt-6 lg:hidden" aria-labelledby="pick-m">
             <Eyebrow className="mb-3">
@@ -49,17 +52,19 @@ export default function Home() {
             <PickedForYou />
           </section>
           <ChallengeCard />
-          <section aria-labelledby="activity">
-            <div className="mb-1 flex items-center justify-between">
-              <Eyebrow>
-                <span id="activity">Friends&apos; activity</span>
-              </Eyebrow>
-              <Link href="/community" className="flex h-9 items-center text-[13px] font-semibold text-accent">
-                See all
-              </Link>
-            </div>
-            <FriendsActivity />
-          </section>
+          <DemoOnly>
+            <section aria-labelledby="activity">
+              <div className="mb-1 flex items-center justify-between">
+                <Eyebrow>
+                  <span id="activity">Friends&apos; activity</span>
+                </Eyebrow>
+                <Link href="/community" className="flex h-9 items-center text-[13px] font-semibold text-accent">
+                  See all
+                </Link>
+              </div>
+              <FriendsActivity />
+            </section>
+          </DemoOnly>
         </aside>
       </div>
 

@@ -8,7 +8,7 @@ import { CheckIcon, ChevronDownIcon, CloseIcon, StarFill } from "./Icons";
 import { ProgressBar } from "./ProgressBar";
 import { useDialogFocus } from "./useDialogFocus";
 import type { Log, Status } from "./ReadingProvider";
-import { VIBES, type VibeKey, type Vibes } from "@/lib/vibes";
+import { VIBES, type Vibes } from "@/lib/vibes";
 
 const STATUSES: { key: Status; label: string }[] = [
   { key: "reading", label: "Reading" },
@@ -256,7 +256,6 @@ export function LogSheet({
               className="rating-slider mt-4 w-[252px] lg:w-[292px]"
               style={{ ["--fill" as string]: `${(rating / 5) * 100}%` }}
             />
-            <p className="mt-3 text-[12px] text-muted">Slide for quarter stars</p>
 
             <VibeRatings vibes={vibes} onChange={setVibes} />
 
@@ -439,10 +438,9 @@ function ChapterPicker({ book, page, onPick }: { book: Book; page: number; onPic
   );
 }
 
-/** Optional emoji ratings (spice, tears, twists…). Tap an emoji to set the level; tap it again to clear. */
+/** Optional emoji ratings (spice, tears, twists…), 0–5 in quarters. */
 function VibeRatings({ vibes, onChange }: { vibes: Vibes; onChange: (v: Vibes) => void }) {
   const [open, setOpen] = useState(() => Object.values(vibes).some(Boolean));
-  const set = (key: VibeKey, level: number) => onChange({ ...vibes, [key]: vibes[key] === level ? 0 : level });
 
   return (
     <div className="mt-5">
@@ -456,31 +454,95 @@ function VibeRatings({ vibes, onChange }: { vibes: Vibes; onChange: (v: Vibes) =
       </button>
       {open && (
         <ul className="animate-fade-in mt-1 space-y-1">
-          {VIBES.map(({ key, label, emoji }) => {
-            const level = vibes[key] ?? 0;
-            return (
-              <li key={key} className="flex items-center justify-between gap-3">
-                <span className="text-[14px] font-semibold">{label}</span>
-                <span className="flex" role="group" aria-label={label}>
-                  {[1, 2, 3, 4, 5].map((i) => (
-                    <button
-                      key={i}
-                      onClick={() => set(key, i)}
-                      aria-label={`${label} ${i} of 5`}
-                      aria-pressed={level === i}
-                      className={`flex h-10 w-10 items-center justify-center text-[22px] transition-all active:scale-90 ${
-                        i <= level ? "" : "opacity-25 grayscale"
-                      }`}
-                    >
-                      {emoji}
-                    </button>
-                  ))}
-                </span>
-              </li>
-            );
-          })}
+          {VIBES.map(({ key, label, emoji }) => (
+            <VibeRow
+              key={key}
+              label={label}
+              emoji={emoji}
+              level={vibes[key] ?? 0}
+              onChange={(level) => onChange({ ...vibes, [key]: level })}
+            />
+          ))}
         </ul>
       )}
     </div>
+  );
+}
+
+const quarter = (n: number) => Math.max(0, Math.min(5, Math.round(n * 4) / 4));
+
+/** Tap an emoji for a whole number (tap it again to clear); drag across the row for quarters. */
+function VibeRow({ label, emoji, level, onChange }: { label: string; emoji: string; level: number; onChange: (level: number) => void }) {
+  const rowRef = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ x: number; moved: boolean } | null>(null);
+
+  // 0–5 across the row
+  const position = (clientX: number) => {
+    const r = rowRef.current!.getBoundingClientRect();
+    return Math.max(0, Math.min(5, ((clientX - r.left) / r.width) * 5));
+  };
+
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    const step = { ArrowRight: 0.25, ArrowUp: 0.25, ArrowLeft: -0.25, ArrowDown: -0.25 }[e.key];
+    if (step) onChange(quarter(level + step));
+    else if (e.key === "Home") onChange(0);
+    else if (e.key === "End") onChange(5);
+    else return;
+    e.preventDefault();
+  };
+
+  return (
+    <li className="flex items-center justify-between gap-3">
+      <span className="text-[14px] font-semibold">{label}</span>
+      <span className="flex items-center gap-1">
+        <span className="w-9 text-right text-[13px] font-semibold tabular-nums text-muted">{level > 0 && level}</span>
+        <div
+          ref={rowRef}
+          role="slider"
+          tabIndex={0}
+          aria-label={label}
+          aria-valuemin={0}
+          aria-valuemax={5}
+          aria-valuenow={level}
+          aria-valuetext={level ? `${level} of 5` : "Not rated"}
+          onKeyDown={onKeyDown}
+          onPointerDown={(e) => {
+            e.currentTarget.setPointerCapture(e.pointerId);
+            drag.current = { x: e.clientX, moved: false };
+          }}
+          onPointerMove={(e) => {
+            const d = drag.current;
+            if (!d) return;
+            if (!d.moved && Math.abs(e.clientX - d.x) < 6) return;
+            d.moved = true;
+            // Ceil to the quarter, so dragging to an emoji's right edge fills it
+            onChange(Math.ceil(position(e.clientX) * 4) / 4);
+          }}
+          onPointerUp={(e) => {
+            const d = drag.current;
+            drag.current = null;
+            if (!d || d.moved) return;
+            const i = Math.max(1, Math.ceil(position(e.clientX)));
+            onChange(level === i ? 0 : i);
+          }}
+          onPointerCancel={() => (drag.current = null)}
+          className="flex cursor-pointer touch-pan-y select-none rounded-lg"
+        >
+          {[1, 2, 3, 4, 5].map((i) => {
+            const fill = Math.max(0, Math.min(1, level - (i - 1)));
+            return (
+              <span key={i} className="flex h-10 w-10 items-center justify-center text-[22px]" aria-hidden>
+                <span className="relative inline-block leading-none">
+                  <span className="opacity-25 grayscale">{emoji}</span>
+                  <span className="absolute inset-0" style={{ clipPath: `inset(0 ${(1 - fill) * 100}% 0 0)` }}>
+                    {emoji}
+                  </span>
+                </span>
+              </span>
+            );
+          })}
+        </div>
+      </span>
+    </li>
   );
 }

@@ -8,6 +8,7 @@ import { BookCover } from "../BookCover";
 import { CheckIcon, ChevronRightIcon, PlusIcon, StarSmall } from "../Icons";
 import { ProgressBar } from "../ProgressBar";
 import { useReading, useSummary } from "../ReadingProvider";
+import { useIsDemo } from "../DemoOnly";
 import { ThemeToggle } from "../ThemeToggle";
 import { Eyebrow, PageTitle } from "../ui";
 
@@ -17,7 +18,17 @@ const GROUPS: Activity["when"][] = ["Today", "Yesterday", "This week"];
 // No algorithmic feed and no strangers.
 export function CommunityView() {
   const [only, setOnly] = useState<string | null>(null);
+  const demo = useIsDemo();
   const feed = only ? activity.filter((a) => a.friend === only) : activity;
+
+  // The friends, clubs and feed below are sample content, so signed-in testers start empty
+  if (!demo)
+    return (
+      <main className="mx-auto max-w-[1216px] px-5 pb-12 pt-14 lg:px-12 lg:pt-10">
+        <PageTitle right={<ThemeToggle className="lg:hidden" />}>Community</PageTitle>
+        <p className="mt-6 text-[15px] text-muted">No friends here yet.</p>
+      </main>
+    );
 
   return (
     <main className="mx-auto max-w-[1216px] px-5 pb-12 pt-14 lg:px-12 lg:pt-10">
